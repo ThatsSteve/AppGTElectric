@@ -9,10 +9,10 @@ export type Prefs = {
   units: 'km' | 'mi';
   deg: 'C' | 'F';
   still: boolean; // reduce movement, in addition to the system setting
-  /** Which messages the phone shows; each carries its action (a "Left unlocked" message has a Lock button). */
-  notify: { unlocked: boolean; charged: boolean; tyres: boolean; alarm: boolean };
+  /** Which messages the phone shows, from the changes the car reports. */
+  notify: { charged: boolean; interrupted: boolean };
 };
-const DEFAULT: Prefs = { theme: 'auto', text: 'm', units: 'km', deg: 'C', still: false, notify: { unlocked: true, charged: true, tyres: true, alarm: true } };
+const DEFAULT: Prefs = { theme: 'auto', text: 'm', units: 'km', deg: 'C', still: false, notify: { charged: true, interrupted: true } };
 const KEY = 'totem-prefs-1';
 
 type Ctx = {
@@ -28,7 +28,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(v => v && setPrefs(p => ({ ...p, ...JSON.parse(v) }))).catch(() => {});
+    AsyncStorage.getItem(KEY).then(v => { if (!v) return; const o = JSON.parse(v); setPrefs(p => ({ ...p, ...o, notify: { ...DEFAULT.notify, ...o.notify } })); }).catch(() => {});
     AccessibilityInfo.isReduceMotionEnabled().then(setSystemStill).catch(() => {});
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setSystemStill);
     return () => sub.remove();

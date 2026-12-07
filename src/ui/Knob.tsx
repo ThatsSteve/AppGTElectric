@@ -34,7 +34,9 @@ function sprite(S: number) {
   return { inR, tx, ty, rest };
 }
 
-export function Knob({ value, onChange, diameter, live = true }: { value: number; onChange: (t: number) => void; diameter: number; live?: boolean }) {
+/** With onChange the knob turns under the finger; without it, it shows the temperature set in the car. */
+export function Knob({ value, onChange, diameter }: { value: number; onChange?: (t: number) => void; diameter: number }) {
+  const live = !!onChange;
   const { c, prefs, reduceMotion, scale } = usePrefs();
   const finish = skinOf(useVehicle().state.car.id).finish;
   const D = diameter, R = D / 2, S = Math.round(D * IMG);
@@ -82,7 +84,7 @@ export function Knob({ value, onChange, diameter, live = true }: { value: number
       if ((acc.current === lo || acc.current === hi) && was !== acc.current) thud(); // the end stop is felt
       rot.setValue(acc.current);
       const t = Math.round((MID + acc.current / DEG_PER_C) * 2) / 2;
-      if (t !== last.current) { last.current = t; tick(); onChange(t); }
+      if (t !== last.current) { last.current = t; tick(); onChange?.(t); }
     },
     onPanResponderRelease: () => {
       dragging.current = false; acc.current = angleOf(last.current);
@@ -108,10 +110,10 @@ export function Knob({ value, onChange, diameter, live = true }: { value: number
 
   return (
     <View ref={ref} {...(live ? pan.panHandlers : {})} style={{ width: D, height: D, alignSelf: 'center' }}
-      accessible accessibilityRole="adjustable" accessibilityLabel="Cabin temperature"
-      accessibilityValue={{ min: TARGET_MIN, max: TARGET_MAX, now: value, text: `${value} degrees` }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={e => onChange(Math.min(TARGET_MAX, Math.max(TARGET_MIN, value + (e.nativeEvent.actionName === 'increment' ? 0.5 : -0.5))))}>
+      accessible accessibilityRole={live ? 'adjustable' : 'image'} accessibilityLabel={live ? 'Cabin temperature' : `Temperature knob, set to ${value} degrees`}
+      accessibilityValue={live ? { min: TARGET_MIN, max: TARGET_MAX, now: value, text: `${value} degrees` } : undefined}
+      accessibilityActions={live ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
+      onAccessibilityAction={e => onChange?.(Math.min(TARGET_MAX, Math.max(TARGET_MIN, value + (e.nativeEvent.actionName === 'increment' ? 0.5 : -0.5))))}>
       <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: enter }}>
         <Svg width={D} height={D}>
           <G>

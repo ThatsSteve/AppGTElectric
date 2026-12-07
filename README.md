@@ -23,14 +23,14 @@ Inside Totem's working repository this folder is `app/totem-app`; `python -I too
 ## Structure
 | Path | What it is |
 |---|---|
-| `src/app/` | Routes. `(tabs)/index` (Overview), `charge`, `climate`, `battery`, then `car` (Your car: photographs, the making of, specification, care); `settings` opens as a modal |
-| `src/vehicle/types.ts` | **The contract with the car**: `VehicleState` (charge, battery, climate, doors and locks, tyres, position, service) and the commands. A signal the car does not have is `null` and the app leaves it out. A command the car refuses rejects with `Refused` and its reason in words |
-| `src/vehicle/simulated.ts` | A model of the car implementing the contract (cell voltage curve, charger efficiency, fast-charge taper, cabin heat balance with heater, compressor and fresh air, locks that answer after a delay). Replace with a gateway client implementing `VehicleClient` |
+| `src/app/` | Routes. `(tabs)/index` (Overview), `battery` (with charging), `drive` (gear, speed, current, drive mode), `climate`, then `car` (Your car: photographs, the making of, specification, care); `settings` opens as a modal |
+| `src/vehicle/types.ts` | **The contract with the car**, read only: `VehicleState` with the signals the gateway gives (gear, speed, drive mode with power and regeneration, state of charge, pack voltage and current, cell voltages, charger status, connector lock, AC or DC, charging power, minutes to full, heater, A/C, set temperature, A/C power) and the values derived from them. `VehicleClient` has only `getState` and `subscribe` |
+| `src/vehicle/simulated.ts` | A model of the car implementing the contract (a 94-second drive in real time with road load and the limits of each drive mode, cell voltage curve, charger efficiency, fast-charge taper). Replace with a gateway client implementing `VehicleClient` |
 | `src/vehicle/VehicleProvider.tsx` | Where the client is created: the one line to change. `ACCESS`: an owner sees only the car of their chassis number; this build is Totem's test access to every car |
 | `src/ui/theme.ts` | Tokens: space, radii, type scale, the five Fraunces cuts, light and dark palettes, motion |
-| `src/ui/kit.tsx` | Text voices, grouped rows, buttons, stepper, segmented control, the toggle switch (17 frames), the level bar |
-| `src/ui/Knob.tsx` | The climate knob: a sheet of 25 frames rendered in 3D, one per half degree |
-| `src/ui/TopView.tsx` | The car seen from above: doors, bonnet, boot, charge socket, cabin, the lock on the roof, the four tyre pressures beside their wheels |
+| `src/ui/kit.tsx` | Text voices, grouped rows, buttons, segmented control, the toggle switch (17 frames), the level bar, the share bar for percentages |
+| `src/ui/Knob.tsx` | The climate knob: a sheet of 25 frames rendered in 3D, one per half degree; read only unless given `onChange` |
+| `src/ui/drive.tsx` | P R N D with the engaged gear marked, the current meter (zero where electric cars put it: regeneration left, power right, ticks at the limits of the mode), the chart of the last 30 seconds |
 | `src/ui/Gallery.tsx` | The photographs of the car's shoot in two or three columns, opening full screen with Previous and Next |
 | `src/ui/skin.ts` | The skin of each car: opening photograph (front three-quarter), gallery with descriptions, interior photograph, metal of the controls |
 | `src/ui/TabBar.tsx`, `Screen.tsx` | Floating tab bar; screen with fixed top bar and one scroll view |
@@ -40,13 +40,13 @@ Inside Totem's working repository this folder is `app/totem-app`; `python -I too
 
 ## Rules for the build
 - Only Fraunces. Monochrome frame in a light and a dark theme; colour comes from the photographs of the car and its controls.
-- The climate knob and the switches are **the real controls of the GT Electric seen straight on**, modelled in 3D in the metal of the owner's car: the temperature knob clicks over the car's own cold and warm scale; the toggle's lever points up for On and down for Off. Keep them as frame sheets; do not redraw them.
+- The climate knob and the switches are **the real controls of the GT Electric seen straight on**, modelled in 3D in the metal of the owner's car: the knob stands at the set temperature on the car's own cold and warm scale; the toggle's lever points up for On and down for Off. Keep them as frame sheets; do not redraw them.
 - Animation: React Native `Animated` throughout, `react-native-reanimated` for layout fades. Every animation answers a gesture or shows a true state.
 - Overview opens with the car's name, a line of welcome and the GT Electric script, then the car's photograph as part of the ground; text never covers the car, and nothing moves with the scroll except the scroll itself.
-- A state is always written in words as well ("On", "Charging on alternating current").
+- A state is always written in words as well ("On", "Charging on alternating current", "Gear D, drive", "regenerating").
 - Keep `allowFontScaling` on: text follows the size set on the phone, with limits per voice so figures do not break the layout.
-- Every gesture has a button: the charge limit is dragged on the bar or changed with the stepper; the knob is turned or changed with the stepper; both answer VoiceOver and TalkBack increment and decrement.
+- Nothing that looks like a control acts on the car: the knob and the toggles show the position of the switches in the car and are announced as pictures with their state.
 - No control under 44 by 44 points. Haptics on every step (`expo-haptics`). Reduce Motion stops every animation.
-- Stopping the charge and unlocking the car ask for confirmation (system alert on iOS and Android); locking does not. While the car confirms a command, the control says so.
+- What the app shows comes from the list of signals in `../METODO.md`; a value worked out from them is marked "derived" in the contract. A new signal enters the contract only once Revive confirms the car gives it.
 - Photographs of the owner's own car may show the Alfa Romeo badges it was delivered with (internal app only, decision of 7 December 2026). Photographs are never cropped through the bodywork.
 - Reasons and measured criteria for each choice: `../METODO.md`.

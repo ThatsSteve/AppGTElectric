@@ -1,5 +1,5 @@
 /* Settings, from what concerns the car to what concerns the app:
-   your car; notifications; privacy; display; then the demonstration controls and the facts about the app. */
+   your car; notifications; display; then the demonstration controls and the facts about the app. */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, View } from 'react-native';
@@ -10,7 +10,8 @@ import { DataRow, Group, Section, Segmented, SwitchRow, T } from '../ui/kit';
 import { OnPhoto, Prefs, usePrefs } from '../ui/prefs';
 import { skinOf } from '../ui/skin';
 import { font, radius, size, space, textSizes } from '../ui/theme';
-import { CARS, CarId, Weather } from '../vehicle/simulated';
+import { CARS, CarId, Use, Weather } from '../vehicle/simulated';
+import { modeName } from '../ui/format';
 import { ACCESS, useVehicle } from '../vehicle/VehicleProvider';
 
 export default function Settings() {
@@ -19,6 +20,7 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const [speed, setSpeed] = useState(client.speed);
   const [weather, setWeather] = useState<Weather>(client.demoWeather);
+  const [use, setUse] = useState<Use>(client.demoUse);
   const close = () => { tick(); router.canGoBack() ? router.back() : router.replace('/'); };
   const notify = (p: Partial<Prefs['notify']>) => set({ notify: { ...prefs.notify, ...p } });
 
@@ -44,21 +46,12 @@ export default function Settings() {
             </Section>
           )}
 
-          <Section title="Notifications" note="Each message carries its action: a car left unlocked can be locked from the message itself.">
+          <Section title="Notifications" note="Sent when the car reports a change in its charging.">
             <Group>
-              <SwitchRow label="Left unlocked" detail="Ten minutes after the last door closed" on={prefs.notify.unlocked} onChange={v => notify({ unlocked: v })} />
-              <SwitchRow label="Charging complete" detail="When the battery reaches its limit" on={prefs.notify.charged} onChange={v => notify({ charged: v })} />
-              <SwitchRow label="Tyre pressure" detail="When a tyre is 0.3 bar under the recommended pressure" on={prefs.notify.tyres} onChange={v => notify({ tyres: v })} />
-              <SwitchRow label="Alarm" detail="When the alarm sounds or the car is moved while locked" on={prefs.notify.alarm} onChange={v => notify({ alarm: v })} />
+              <SwitchRow label="Charging complete" detail="When the battery is full" on={prefs.notify.charged} onChange={v => notify({ charged: v })} />
+              <SwitchRow label="Charging stopped" detail="When charging ends before the battery is full" on={prefs.notify.interrupted} onChange={v => notify({ interrupted: v })} />
             </Group>
           </Section>
-
-          <Section title="Privacy" note="When off, the car stops sending its position, to this app and to Totem. Locks, charge and climate keep working.">
-            <Group>
-              <SwitchRow label="Share the car's position" detail={s.shareLocation ? 'Shown in Where it is' : 'Not sent by the car'} on={s.shareLocation} onChange={v => client.setLocationSharing(v)} />
-            </Group>
-          </Section>
-
           <Section title="Display" note="Auto follows the phone. On iOS and Android the text size chosen in the phone's settings applies as well.">
             <Group>
               <View style={{ padding: space.s3, gap: space.s3 }}>
@@ -81,32 +74,28 @@ export default function Settings() {
               </View>
               <View style={{ paddingHorizontal: space.margin, paddingBottom: space.s4 }}>
                 <T v="sub">{textSizes.find(t => t.key === prefs.text)?.label}</T>
-                <T>Charging stops at {s.limit}% and the cabin is ready for {s.departure.time}.</T>
+                <T>The battery is at {Math.round(s.soc)}%, in {modeName(s)} mode.</T>
               </View>
               <SwitchRow label="Reduce movement" detail="Screens and readings change without animation" on={prefs.still} onChange={v => set({ still: v })} />
             </Group>
           </Section>
 
-          <Section title="Demonstration" note="The readings come from a model of the car: charging curve, cell voltage, cabin heat balance, locks and tyres. They are not live data.">
+          <Section title="Demonstration" note="The readings come from a model of the car: drive cycle, charging curve, cell voltage. They stand in for the car's live signals. On the real car each of these is decided in the car.">
             <Group>
               <View style={{ padding: space.s3, gap: space.s3 }}>
-                <Segmented label="State of the car" value={s.plug} onChange={v => client.demoSetPlug(v)} options={[['charging', 'Charging'], ['plugged', 'Plugged'], ['unplugged', 'Parked']] as const} />
-                <Segmented label="Charger" value={s.source ?? 'ac'} onChange={v => client.demoSetSource(v)} options={[['ac', 'Home'], ['dc', 'Fast']] as const} />
-                <Segmented label="Weather" value={weather} onChange={v => { client.demoSetWeather(v); setWeather(v); }} options={[['cold', 'Cold, 3°'], ['cool', 'Cool, 9°'], ['hot', 'Hot, 33°']] as const} />
-                <Segmented label="Time" value={speed} onChange={v => { client.speed = v; setSpeed(v); }} options={[[1, 'Real'], [60, '60 times'], [600, '600 times']] as const} />
+                <Segmented label="State of the car" value={use} onChange={v => { client.demoSetUse(v); setUse(v); }} options={[['driving', 'Driving'], ['charging', 'Charging'], ['plugged', 'Plugged'], ['parked', 'Parked']] as const} />
+                <Segmented label="Drive mode" value={s.drive.mode} onChange={v => client.demoSetMode(v)} options={[['dynamic', 'Dynamic'], ['normal', 'Normal'], ['efficiency', 'Efficiency']] as const} />
+                <Segmented label="Charger" value={s.charger.source ?? 'ac'} onChange={v => client.demoSetSource(v)} options={[['ac', 'Home, AC'], ['dc', 'Fast, DC']] as const} />
+                <Segmented label="Climate" value={weather} onChange={v => { client.demoSetWeather(v); setWeather(v); }} options={[['cold', 'Heater'], ['cool', 'Both'], ['hot', 'A/C']] as const} />
+                <Segmented label="Time while standing" value={speed} onChange={v => { client.speed = v; setSpeed(v); }} options={[[1, 'Real'], [60, '60 times'], [600, '600 times']] as const} />
               </View>
-              <SwitchRow label="Right door open" on={s.body.doors.right} onChange={v => client.demoSetOpen('right', v)} />
-              <SwitchRow label="Boot open" on={s.body.boot} onChange={v => client.demoSetOpen('boot', v)} />
-              <SwitchRow label="Rear right tyre losing air" on={!!s.tyres && s.tyres.rr.bar < 2.2} onChange={v => client.demoSetTyreLow(v)} />
-              <SwitchRow label="Tyre pressure sensors" detail="Off shows the app on a car without them" on={!!s.tyres} onChange={v => client.demoSetSensors(v)} />
             </Group>
           </Section>
-
           <Section title="About" note="Totem Automobili Srl is not sponsored, associated, approved, endorsed nor, in any way, affiliated with Alfa Romeo & Stellantis SPA.">
             <Group>
               <DataRow label="Model" value="GT Electric" />
               <DataRow label="Battery" value={`${s.capacityKwh}`} unit="kWh" />
-              <DataRow label="Version" value="1.1" />
+              <DataRow label="Version" value="1.2" />
             </Group>
           </Section>
         </View>

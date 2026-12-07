@@ -12,7 +12,8 @@ import { radius, size } from './theme';
 const ICON: Record<string, (c: string) => ReactElement> = {
   index: c => (<Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round">
     <Path d="M4.2 16.5a8 8 0 1 1 15.6 0" /><Path d="M12 15.2 15.6 9.8" /><Circle cx={12} cy={15.6} r={1.3} /><Path d="M7 9.6l.9.8M12 6.8v1.2M17 9.6l-.9.8" /></Svg>),
-  charge: c => (<Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinejoin="round"><Path d="M13 2.8 6 13.2h5.2l-.8 8L18 10.4h-5.4z" /></Svg>),
+  drive: c => (<Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round">
+    <Circle cx={12} cy={12} r={8.5} /><Circle cx={12} cy={12} r={2.2} /><Path d="M3.8 10.6c2.6-.9 5.5-1.3 8.2-1.3s5.6.4 8.2 1.3M10.2 13.6 7 19.6M13.8 13.6l3.2 6" /></Svg>),
   climate: c => (<Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round">
     <Circle cx={12} cy={12} r={7.5} /><Path d="M12 12 14.8 6.6" /></Svg>),
   battery: c => (<Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round">
@@ -21,7 +22,7 @@ const ICON: Record<string, (c: string) => ReactElement> = {
     <Path d="M3 15.5v-2.2c0-.8.5-1.5 1.3-1.7l2.2-.6 2.3-3.2c.4-.5 1-.8 1.6-.8h4.4c.7 0 1.3.3 1.7.9l1.9 3.1 1.7.5c.8.2 1.4 1 1.4 1.8v2.2" />
     <Circle cx={7.5} cy={15.8} r={1.9} /><Circle cx={16.5} cy={15.8} r={1.9} /><Path d="M9.4 15.8h5.2" /></Svg>)
 };
-const LABEL: Record<string, string> = { index: 'Overview', charge: 'Charge', climate: 'Climate', battery: 'Battery', car: 'Your car' };
+const LABEL: Record<string, string> = { index: 'Overview', battery: 'Battery', drive: 'Drive', climate: 'Climate', car: 'Your car' };
 
 export function TabBar({ state, navigateToTab }: { state: any; navigateToTab: (key: string) => void }) {
   const { c, reduceMotion } = usePrefs();

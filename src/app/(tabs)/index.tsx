@@ -1,30 +1,31 @@
-/* Overview. The car first, then only what is vital: its name, a line of welcome and the GT Electric script; the car
-   itself from the front three-quarter, whole, as the ground of the screen, with the charge and range on it; the two things done most (charge, climate);
-   the car seen from above with locks, doors and tyres; where it is. Photographs, the making of the car and its
-   care live in Your car; technical readings in Battery. */
+/* Overview. The car first, then only what is vital, read live from the car: its name, a line of welcome and the
+   GT Electric script; the car itself from the front three-quarter, whole, as the ground of the screen, with the
+   charge and range on it; the level of the battery; the live readings of the driver's gauges (gear, speed, current
+   of the pack, charging power) with the drive mode; the charger and the climate in words. Each block opens its own
+   section. Photographs, the making of the car and its care live in Your car. */
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Linking, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Image, Pressable, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { useChargeAction, useSkin } from '../../ui/actions';
-import { ago, climateVerb, deg, distN, distU, fix, range, status, welcome } from '../../ui/format';
-import { NATIVE, thud } from '../../ui/haptics';
-import { Button, Group, Level, Row, Section, T } from '../../ui/kit';
+import { useSkin } from '../../ui/actions';
+import { Gears } from '../../ui/drive';
+import { climateLine, current, distN, driving, distU, fix, full, modeName, range, speedN, speedU, status, welcome } from '../../ui/format';
+import { NATIVE, tick } from '../../ui/haptics';
+import { Level, Roll, T } from '../../ui/kit';
 import { Figure } from '../../ui/parts';
 import { usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { LOGO_GTE, LOGO_GTE_RATIO } from '../../ui/skin';
 import { radius, size, space } from '../../ui/theme';
-import { showFlash, TopView } from '../../ui/TopView';
 import { VehicleState } from '../../vehicle/types';
 import { useVehicle } from '../../vehicle/VehicleProvider';
 
 export default function Overview() {
-  const { state: s, client } = useVehicle();
+  const { state: s } = useVehicle();
   const { prefs } = usePrefs();
   const { width } = useWindowDimensions();
-  const charge = useChargeAction();
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  const k = s.climate;
+  const ch = s.charger, charging = ch.status === 'charging';
 
   return (
     <Screen title="Overview" barTitle={s.car.name} head={<Head name={s.car.name} line={welcome(s)} />}>
@@ -32,30 +33,63 @@ export default function Overview() {
         <Figure value={fix(s.soc)} unit="%" side={distN(range(s), prefs)} sideLabel={`${distU(prefs)} of range`} countUp />
       </Opening>
       <View style={{ marginTop: space.s3 }}>
-        <Level soc={s.soc} limit={s.limit} charging={s.plug === 'charging'} onLimit={v => client.setChargeLimit(v)} fromZero />
+        <Level soc={s.soc} charging={charging} fromZero />
         <T v="sub" tone="fg" style={{ marginTop: space.s2 }}>{status(s)}</T>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: space.s3, marginTop: space.s5 }}>
-        <Control index={0} icon="charge" active={s.plug === 'charging'} disabled={charge.disabled}
-          state={s.plug === 'charging' ? `Charging, ${fix(s.wallKw, 1)} kW` : s.plug === 'plugged' ? 'Cable connected' : 'Cable unplugged'}
-          label={charge.label} onPress={charge.run} />
-        <Control index={1} icon="climate" active={k.on}
-          state={k.on ? `${climateVerb(s)}, ${deg(k.targetC, prefs)}` : `${deg(s.cabinC, prefs)} inside`}
-          label={k.on ? 'Stop climate' : 'Start climate'} onPress={() => { thud(); client.setClimate(!k.on); }} />
+      <Live s={s} />
+
+      <View style={{ flexDirection: 'row', gap: space.s3, marginTop: space.s3 }}>
+        <Tile index={1} icon="charge" active={charging} to="/battery" label="Charger"
+          state={charging ? `Charging, ${fix(ch.kw, 1)} kW` : ch.status === 'plugged' ? (full(s) ? 'Full, cable connected' : 'Cable connected') : 'Cable unplugged'} />
+        <Tile index={2} icon="climate" active={driving(s) && (s.climate.heater || s.climate.ac)} to="/climate" label="Climate" state={climateLine(s, prefs)} />
       </View>
-
-      <Section title="Doors, locks and tyres" note="Touch a part of the car to read it. The cabin opens Climate, the charge socket opens Charge.">
-        <TopView width={col} />
-      </Section>
-
-      <Where s={s} />
 
       <Updated s={s} />
     </Screen>
   );
 }
 
+/** The driver's gauges in one block, as Revive's dashboard groups them: the gear and the mode, then speed, current of
+   the pack and charging power. A figure that does not apply now (charging while driving) reads 0, so the three
+   always stand in the same place. */
+function Live({ s }: { s: VehicleState }) {
+  const { c, prefs, reduceMotion } = usePrefs();
+  const enter = useEnter(0, reduceMotion);
+  const fig = (label: string, value: string, unit: string, word?: string) => (
+    <View style={{ flex: 1 }} accessible accessibilityLabel={`${label}, ${value} ${unit}${word ? `, ${word}` : ''}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+        <Roll value={value} v="fig" /><T v="unit" style={{ marginLeft: 3 }}>{unit}</T>
+      </View>
+      <T v="sub">{label}</T>
+    </View>
+  );
+  return (
+    <Animated.View style={{ marginTop: space.s5, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Drive. Gear ${s.gear}, ${modeName(s)} mode`} accessibilityHint="Opens Drive"
+        onPress={() => { tick(); router.navigate('/drive'); }}
+        style={({ pressed }) => ({ borderRadius: radius.group, padding: space.s4, backgroundColor: pressed ? c.groupHi : c.group })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.s4 }}>
+          <Gears gear={s.gear} />
+          <T v="sub" tone="fg">{`${modeName(s)} mode`}</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: space.s3 }}>
+          {fig('Speed', speedN(s.speedKmh, prefs), speedU(prefs))}
+          {fig(s.charger.status === 'charging' ? 'Current' : s.packA > 0.5 ? 'Regeneration' : 'Power', fix(Math.abs(s.packA)), 'A', current(s))}
+          {fig('Charging', fix(s.charger.kw, 1), 'kW')}
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function useEnter(index: number, reduceMotion: boolean) {
+  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (!reduceMotion) Animated.timing(enter, { toValue: 1, duration: 700, delay: 500 + index * 90, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+  }, []);
+  return enter;
+}
 /** The heading: the car's own name, a line of welcome for its owner, and the GT Electric script, in the theme's ink.
    The name dissolves into the next when the car changes. */
 function Head({ name, line }: { name: string; line: string }) {
@@ -137,44 +171,18 @@ function Opening({ width: P, children }: { width: number; children: ReactNode })
   );
 }
 
-/** Where the car is parked: directions on foot, and the lights to find it among others. */
-function Where({ s }: { s: VehicleState }) {
-  const { client } = useVehicle();
-  const [busy, setBusy] = useState(false);
-  const loc = s.location;
-  const flash = async () => { setBusy(true); thud(); try { await client.flashLights(); showFlash(2); } finally { setBusy(false); } };
-  const go = () => {
-    if (!loc) return;
-    Linking.openURL(Platform.OS === 'ios' ? `maps://?daddr=${loc.lat},${loc.lng}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}&travelmode=walking`);
-  };
-  return (
-    <Section title="Where it is" note={loc ? undefined : 'Position sharing is off. It can be turned on in Settings, under Privacy.'}>
-      <Group>
-        <Row label={loc ? loc.place : 'Position not shared'} detail={loc ? `Parked ${ago(loc.since)}` : undefined} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2, padding: space.s3 }}>
-          <Button label="Directions" onPress={go} disabled={!loc} />
-          <Button label={busy ? 'Flashing' : 'Flash lights'} onPress={flash} disabled={busy} />
-        </View>
-      </Group>
-    </Section>
-  );
-}
-
 const ICON: Record<'charge' | 'climate', (c: string) => ReactNode> = {
   charge: c => <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinejoin="round"><Path d="M13 2.8 6 13.2h5.2l-.8 8L18 10.4h-5.4z" /></Svg>,
   climate: c => <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.4} strokeLinecap="round"><Circle cx={12} cy={12} r={7.5} /><Path d="M12 12 14.8 6.6" /></Svg>
 };
 
-/** One of the two controls under the charge bar: what the car is doing now, and the one thing to do about it. */
-function Control({ icon, state, label, active, disabled, onPress, index }:
-  { icon: 'charge' | 'climate'; state: string; label: string; active: boolean; disabled?: boolean; onPress: () => void; index: number }) {
+/** The charger and the climate in words, each opening its own section. A dot breathes while the part is working. */
+function Tile({ icon, state, label, active, to, index }:
+  { icon: 'charge' | 'climate'; state: string; label: string; active: boolean; to: '/battery' | '/climate'; index: number }) {
   const { c, reduceMotion } = usePrefs();
   const press = useRef(new Animated.Value(1)).current;
-  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const enter = useEnter(index, reduceMotion);
   const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!reduceMotion) Animated.timing(enter, { toValue: 1, duration: 700, delay: 500 + index * 90, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
-  }, []);
   useEffect(() => {
     if (!active || reduceMotion) { pulse.stopAnimation(); pulse.setValue(0); return; }
     const loop = Animated.loop(Animated.sequence([
@@ -183,13 +191,13 @@ function Control({ icon, state, label, active, disabled, onPress, index }:
     ]));
     loop.start(); return () => loop.stop();
   }, [active, reduceMotion]);
-  const to = (v: number) => (reduceMotion ? null : Animated.spring(press, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 8 : 0 }).start());
+  const tp = (v: number) => (reduceMotion ? null : Animated.spring(press, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 8 : 0 }).start());
   return (
     <Animated.View style={{ flex: 1, opacity: enter, transform: [{ scale: press }, { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}. ${state}`} accessibilityState={{ disabled }} disabled={disabled}
-        onPress={onPress} onPressIn={() => to(0.96)} onPressOut={() => to(1)}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}. ${state}`} accessibilityHint={`Opens ${to === '/battery' ? 'Battery' : 'Climate'}`}
+        onPress={() => { tick(); router.navigate(to); }} onPressIn={() => tp(0.96)} onPressOut={() => tp(1)}
         style={({ pressed }) => ({ minHeight: size.control, borderRadius: radius.group, padding: space.s4, justifyContent: 'space-between',
-          backgroundColor: pressed ? c.groupHi : c.group, opacity: disabled ? 0.5 : 1 })}>
+          backgroundColor: pressed ? c.groupHi : c.group })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {ICON[icon](c.fg)}
           {active ? (
@@ -198,14 +206,13 @@ function Control({ icon, state, label, active, disabled, onPress, index }:
           ) : null}
         </View>
         <View style={{ marginTop: space.s3 }}>
-          <T v="sub">{state}</T>
-          <T v="body" style={{ marginTop: space.s1 / 2 }}>{label}</T>
+          <T v="body">{label}</T>
+          <T v="sub" style={{ marginTop: space.s1 / 2 }}>{state}</T>
         </View>
       </Pressable>
     </Animated.View>
   );
 }
-
 export function Updated({ s }: { s: VehicleState }) {
   return <T v="foot" style={{ marginTop: space.s6, textAlign: 'center' }}>{s.online ? 'Connected to the car, readings live' : `Last reading at ${new Date(s.updatedAt).toLocaleTimeString()}`}</T>;
 }

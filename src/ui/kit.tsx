@@ -1,7 +1,7 @@
 /* The building blocks of every screen. Every size, space, radius and colour comes from theme.ts. */
 import { Children, Fragment, ReactNode, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityRole, Animated, Easing, Image, LayoutChangeEvent, PanResponder, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle
+  AccessibilityRole, Animated, Easing, Image, LayoutChangeEvent, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useVehicle } from '../vehicle/VehicleProvider';
@@ -254,12 +254,10 @@ export function SwitchRow({ label, detail, on, onChange }: { label: string; deta
   );
 }
 
-/* ---------- the level of the battery, with the charge limit that can be dragged ---------- */
-export function Level({ soc, limit, charging, onLimit, fromZero }: { soc: number; limit: number; charging: boolean; onLimit?: (v: number) => void; fromZero?: boolean }) {
+/* ---------- the level of the battery: read only, as the car reports it ---------- */
+export function Level({ soc, charging, fromZero }: { soc: number; charging: boolean; fromZero?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const [w, setW] = useState(0);
-  const left = useRef(0);
-  const track = useRef<any>(null);
   const fill = useRef(new Animated.Value(fromZero && !reduceMotion ? 0 : soc)).current;
   const sheen = useRef(new Animated.Value(0)).current;
   const opening = useRef(!!fromZero && !reduceMotion);
@@ -273,41 +271,42 @@ export function Level({ soc, limit, charging, onLimit, fromZero }: { soc: number
     const loop = Animated.loop(Animated.timing(sheen, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }));
     loop.start(); return () => loop.stop();
   }, [charging, reduceMotion]);
-  const last = useRef(limit); last.current = limit;
-  const set = (pageX: number) => {
-    if (!onLimit || !w) return;
-    const v = Math.min(100, Math.max(50, Math.round(((pageX - left.current) / w) * 20) * 5));
-    if (v !== last.current) { last.current = v; tick(); onLimit(v); }
-  };
-  const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: e => { const x = e.nativeEvent.pageX; track.current?.measureInWindow((l: number) => { left.current = l; set(x); }); },
-    onPanResponderMove: e => set(e.nativeEvent.pageX)
-  })).current;
   return (
-    <View>
-      <View ref={track} {...(onLimit ? pan.panHandlers : {})} onLayout={e => setW(e.nativeEvent.layout.width)}
-        accessible accessibilityRole="adjustable" accessibilityLabel="Battery level and charge limit"
-        accessibilityValue={{ text: `${Math.round(soc)}%, limit ${limit}%` }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={e => onLimit?.(Math.min(100, Math.max(50, limit + (e.nativeEvent.actionName === 'increment' ? 5 : -5))))}
-        style={{ height: 44, justifyContent: 'center' }}>
-        <View style={{ height: 12, borderRadius: 6, backgroundColor: c.fill2, overflow: 'hidden' }}>
-          <Animated.View style={{ height: 12, borderRadius: 6, backgroundColor: c.fg, overflow: 'hidden', width: fill.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }}>
-            {charging && !reduceMotion ? (
-              <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 60, backgroundColor: c.bg, opacity: 0.28,
-                transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-80, Math.max(80, w)] }) }, { skewX: '-20deg' }] }} />
-            ) : null}
-          </Animated.View>
-        </View>
-        <View style={{ position: 'absolute', left: `${limit}%`, marginLeft: -2, width: 4, height: 30, borderRadius: 2, backgroundColor: c.fg }} />
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Battery level" accessibilityValue={{ min: 0, max: 100, now: Math.round(soc) }}>
+      <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ height: 12, borderRadius: 6, backgroundColor: c.fill2, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 12, borderRadius: 6, backgroundColor: c.fg, overflow: 'hidden', width: fill.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }}>
+          {charging && !reduceMotion ? (
+            <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 60, backgroundColor: c.bg, opacity: 0.28,
+              transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-80, Math.max(80, w)] }) }, { skewX: '-20deg' }] }} />
+          ) : null}
+        </Animated.View>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} importantForAccessibility="no-hide-descendants">
-        <T v="caption">0</T><T v="caption">Limit {limit}%</T><T v="caption">100%</T>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s2 }} importantForAccessibility="no-hide-descendants">
+        <T v="caption">0</T><T v="caption">50</T><T v="caption">100%</T>
       </View>
     </View>
   );
 }
+
+/** A share from 0 to 100 as a thin bar with its figure: power and regeneration of the mode, power of the A/C. */
+export function Share({ label, pct, detail }: { label: string; pct: number; detail?: string }) {
+  const { c, reduceMotion } = usePrefs();
+  const a = useRef(new Animated.Value(reduceMotion ? pct : 0)).current;
+  useEffect(() => { reduceMotion ? a.setValue(pct) : Animated.timing(a, { toValue: pct, duration: 700, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }, [pct]);
+  return (
+    <View style={[st.row, { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', gap: space.s2 }]} accessible accessibilityLabel={`${label}, ${Math.round(pct)} percent${detail ? `, ${detail}` : ''}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+        <T style={{ flex: 1 }}>{label}</T>
+        <Roll value={fix0(pct)} /><T v="unit" style={{ marginLeft: 2 }}>%</T>
+      </View>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: c.fill2, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: c.fg, width: a.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }} />
+      </View>
+      {detail ? <T v="sub">{detail}</T> : null}
+    </View>
+  );
+}
+const fix0 = (v: number) => v.toFixed(0);
 
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s2, paddingHorizontal: space.margin, paddingVertical: space.s3, minHeight: size.row },

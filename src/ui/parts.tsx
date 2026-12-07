@@ -1,10 +1,10 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Modal, Platform, Pressable, TextInput, View } from 'react-native';
-import { useVehicle } from '../vehicle/VehicleProvider';
+import { Alert, Animated, Easing, Modal, Platform, Pressable, StyleProp, View, ViewStyle } from 'react-native';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { NATIVE } from './haptics';
-import { Button, Group, Roll, Row, SwitchRow, T } from './kit';
+import { Button, Roll, T } from './kit';
 import { usePrefs } from './prefs';
-import { font, radius, size, space, type } from './theme';
+import { font, radius, space, type } from './theme';
 
 /** The one large figure of a screen, with its companion on the right. */
 export function Figure({ value, unit, side, sideLabel, countUp }: { value: string; unit: string; side: string; sideLabel: string; countUp?: boolean }) {
@@ -34,25 +34,22 @@ export function Figure({ value, unit, side, sideLabel, countUp }: { value: strin
   );
 }
 
-/** Departure: charge and cabin ready for a time. */
-export function Departure({ compact }: { compact?: boolean }) {
-  const { state, client } = useVehicle();
-  const { c } = usePrefs();
-  const d = state.departure;
-  const [time, setTime] = useState(d.time);
-  useEffect(() => setTime(d.time), [d.time]);
-  const commit = () => { const ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(time); ok ? client.setDeparture({ time }) : setTime(d.time); };
+/** A panel of the car: a soft light from above on the theme's ground, like a spot on the dashboard. */
+export function Stage({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { c, scheme } = usePrefs();
   return (
-    <Group>
-      <SwitchRow label="Ready for departure" detail={`Charged to ${state.limit}% and warm at ${d.time}`} on={d.enabled} onChange={v => client.setDeparture({ enabled: v })} />
-      <Row label="Leaving at">
-        <TextInput value={time} onChangeText={setTime} onBlur={commit} onSubmitEditing={commit} inputMode="numeric" maxLength={5}
-          accessibilityLabel="Departure time, hours and minutes" selectTextOnFocus
-          style={{ fontFamily: font.text, fontSize: type.t3, color: c.fg, backgroundColor: c.fill2, borderRadius: radius.inner, paddingHorizontal: space.s3,
-            minHeight: size.hit, minWidth: 92, textAlign: 'center', fontVariant: ['tabular-nums'] }} />
-      </Row>
-      {!compact ? <SwitchRow label="Prefer night hours" detail="Charging waits for the night tariff when time allows" on={d.offPeak} onChange={v => client.setDeparture({ offPeak: v })} /> : null}
-    </Group>
+    <View style={[{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: c.group }, style]}>
+      <Svg width="100%" height="100%" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="spot" cx="50%" cy="22%" r="75%">
+            <Stop offset="0" stopColor="#ffffff" stopOpacity={scheme === 'dark' ? 0.09 : 0.9} />
+            <Stop offset="1" stopColor={scheme === 'dark' ? '#000000' : '#d8d8d4'} stopOpacity={scheme === 'dark' ? 0.5 : 0.55} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width="100%" height="100%" fill="url(#spot)" />
+      </Svg>
+      {children}
+    </View>
   );
 }
 
