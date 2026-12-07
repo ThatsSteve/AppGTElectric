@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Totem",
+    "slug": "totem-gt-electric",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon-totem.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.totemautomobili.gtelectric"
+    },
+    "android": {
+      "package": "com.totemautomobili.gtelectric",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/icon-totem.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/icon-totem.png",
+      "output": "single",
+      "name": "Totem GT Electric",
+      "shortName": "Totem",
+      "themeColor": "#000000",
+      "backgroundColor": "#000000"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "scheme": "totem",
+    "backgroundColor": "#000000",
+    "splash": {
+      "backgroundColor": "#000000",
+      "resizeMode": "contain"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

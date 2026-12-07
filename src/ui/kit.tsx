@@ -1,0 +1,315 @@
+/* The building blocks of every screen. Every size, space, radius and colour comes from theme.ts. */
+import { Children, Fragment, ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityRole, Animated, Easing, Image, LayoutChangeEvent, PanResponder, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle
+} from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useVehicle } from '../vehicle/VehicleProvider';
+import { NATIVE, thud, tick } from './haptics';
+import { usePrefs } from './prefs';
+import { CARBON, CONTROL, skinOf } from './skin';
+import { font, radius, size, space, type } from './theme';
+
+/* ---------- text: three voices with fixed roles ---------- */
+type Voice = 'title' | 'lead' | 'name' | 'section' | 'body' | 'sub' | 'foot' | 'caption' | 'value' | 'button' | 'fig' | 'hero' | 'tab' | 'unit';
+type Tone = 'fg' | 'fg2' | 'fg3' | 'onFg';
+const VOICE: Record<Voice, { f: string; s: number | 'hero'; lh: number; caps?: boolean; max: number; tone: Tone }> = {
+  title: { f: font.display, s: type.t1, lh: 1.08, caps: true, max: 1.5, tone: 'fg' },
+  lead: { f: font.italic, s: type.lead, lh: 1.3, max: 2, tone: 'fg2' },
+  name: { f: font.italic, s: type.t1, lh: 1.1, max: 1.5, tone: 'fg' }, // the name of the car
+
+  section: { f: font.text, s: type.t3, lh: 1.25, max: 2, tone: 'fg' },
+  body: { f: font.text, s: type.body, lh: 1.4, max: 2, tone: 'fg' },
+  sub: { f: font.text, s: type.sub, lh: 1.35, max: 2, tone: 'fg2' },
+  foot: { f: font.small, s: type.foot, lh: 1.4, max: 2, tone: 'fg3' },
+  caption: { f: font.small, s: type.caption, lh: 1.3, max: 1.6, tone: 'fg3' },
+  value: { f: font.text, s: type.t3, lh: 1.2, max: 1.8, tone: 'fg' },
+  button: { f: font.text, s: type.body, lh: 1.2, max: 1.8, tone: 'fg' },
+  fig: { f: font.figure, s: type.fig, lh: 1, max: 1.3, tone: 'fg' },
+  hero: { f: font.figure, s: 'hero', lh: 0.86, max: 1.15, tone: 'fg' },
+  tab: { f: font.small, s: type.tab, lh: 1.2, max: 1.3, tone: 'fg2' },
+  unit: { f: font.text, s: type.sub, lh: 1.2, max: 1.8, tone: 'fg2' }
+};
+
+export function T({ v = 'body', tone, style, children, lines, ...rest }:
+  { v?: Voice; tone?: Tone; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number; accessibilityRole?: AccessibilityRole; accessibilityLabel?: string }) {
+  const { c, scale, heroSize } = usePrefs();
+  const d = VOICE[v];
+  const fs = (d.s === 'hero' ? heroSize : d.s) * (d.s === 'hero' ? 1 : scale);
+  return (
+    <Text
+      allowFontScaling maxFontSizeMultiplier={d.max} numberOfLines={lines}
+      style={[{
+        fontFamily: d.f, fontSize: fs, lineHeight: Math.round(fs * d.lh), color: c[tone ?? d.tone],
+        fontVariant: ['lining-nums', 'tabular-nums'], textTransform: d.caps ? 'uppercase' : 'none', letterSpacing: d.caps ? fs * 0.04 : 0
+      }, style]}
+      {...rest}>{children}</Text>
+  );
+}
+
+/** A number that rolls a fraction of its height in the direction of the change. */
+export function Roll({ value, v = 'value', style, tone }: { value: string; v?: Voice; style?: StyleProp<TextStyle>; tone?: Tone }) {
+  const { reduceMotion } = usePrefs();
+  const a = useRef(new Animated.Value(0)).current;
+  const prev = useRef(value);
+  useEffect(() => {
+    const o = parseFloat(prev.current), n = parseFloat(value);
+    prev.current = value;
+    if (reduceMotion || isNaN(o) || isNaN(n) || o === n) return;
+    a.setValue(n > o ? 1 : -1);
+    Animated.timing(a, { toValue: 0, duration: 260, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+  }, [value]);
+  return (
+    <Animated.View style={{ opacity: a.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.35, 1, 0.35] }), transform: [{ translateY: a.interpolate({ inputRange: [-1, 1], outputRange: [-5, 5] }) }] }}>
+      <T v={v} style={style} tone={tone}>{value}</T>
+    </Animated.View>
+  );
+}
+
+/* ---------- grouped rows ---------- */
+export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { c } = usePrefs();
+  const items = Children.toArray(children).filter(Boolean);
+  return (
+    <View style={[{ backgroundColor: c.group, borderRadius: radius.group, overflow: 'hidden' }, style]}>
+      {items.map((child, i) => (
+        <Fragment key={i}>
+          {i > 0 && <View style={{ height: StyleSheet.hairlineWidth * 2, backgroundColor: c.sep, marginLeft: space.margin }} />}
+          {child}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+export function Section({ title, note, children, style }: { title?: string; note?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ marginTop: space.s8 }, style]}>
+      {title ? <T v="section" accessibilityRole="header" style={{ marginBottom: space.s3, marginLeft: space.margin }}>{title}</T> : null}
+      {children}
+      {note ? <T v="foot" style={{ marginTop: space.s2, marginHorizontal: space.margin }}>{note}</T> : null}
+    </View>
+  );
+}
+
+function usePress(reduce: boolean) {
+  const s = useRef(new Animated.Value(1)).current;
+  const to = (v: number) => (reduce ? s.setValue(1) : Animated.spring(s, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 8 : 0 }).start());
+  return { s, onPressIn: () => to(0.97), onPressOut: () => to(1) };
+}
+
+export function Row({ label, detail, children, onPress, role, a11y, minH = size.row }:
+  { label: string; detail?: string; children?: ReactNode; onPress?: () => void; role?: AccessibilityRole; a11y?: object; minH?: number }) {
+  const { c } = usePrefs();
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={role ?? (onPress ? 'button' : undefined)} {...a11y}
+      style={({ pressed }) => [st.row, { minHeight: minH, backgroundColor: pressed && onPress ? c.groupHi : 'transparent' }]}>
+      <View style={{ flex: 1, minWidth: 120 }}>
+        <T>{label}</T>
+        {detail ? <T v="sub" style={{ marginTop: 2 }}>{detail}</T> : null}
+      </View>
+      {children}
+    </Pressable>
+  );
+}
+
+export function Chevron() {
+  const { c } = usePrefs();
+  return <Svg width={9} height={15} viewBox="0 0 8 14"><Path d="M1 1l6 6-6 6" stroke={c.fg3} strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>;
+}
+
+export function DataRow({ label, value, unit, extra }: { label: string; value: string; unit?: string; extra?: string }) {
+  return (
+    <View style={st.row} accessible accessibilityLabel={`${label}, ${value} ${unit ?? ''} ${extra ?? ''}`}>
+      <T style={{ flex: 1, minWidth: 110 }}>{label}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 1 }}>
+        <Roll value={value} />
+        {unit ? <T v="unit" style={{ marginLeft: 4 }}>{unit}</T> : null}
+        {extra ? <T v="unit" style={{ marginLeft: 4 }}>{extra}</T> : null}
+      </View>
+    </View>
+  );
+}
+
+/* ---------- buttons ---------- */
+export function Button({ label, onPress, primary, disabled, style }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { c, reduceMotion } = usePrefs();
+  const p = usePress(reduceMotion);
+  return (
+    <Animated.View style={[{ transform: [{ scale: p.s }], flexGrow: 1, flexBasis: 140 }, style]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onPressIn={p.onPressIn} onPressOut={p.onPressOut}
+        style={{ minHeight: size.button, borderRadius: radius.capsule, paddingHorizontal: space.s5, paddingVertical: space.s3, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: primary ? c.on : c.fill2, opacity: disabled ? 0.45 : 1 }}>
+        <T v="button" tone={primary ? 'onFg' : 'fg'} style={{ textAlign: 'center' }}>{label}</T>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export function Stepper({ value, unit, onStep, canDown, canUp, label }:
+  { value: string; unit?: string; onStep: (d: -1 | 1) => void; canDown: boolean; canUp: boolean; label: string }) {
+  const { c } = usePrefs();
+  const key = (d: -1 | 1, ok: boolean) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Lower' : 'Raise'} ${label}`} disabled={!ok}
+      onPress={() => { tick(); onStep(d); }}
+      style={({ pressed }) => [st.key, { backgroundColor: pressed ? c.fill : c.fill2, opacity: ok ? 1 : 0.4 }]}>
+      <Svg width={20} height={20} viewBox="0 0 24 24"><Path d={d < 0 ? 'M5 12h14' : 'M5 12h14M12 5v14'} stroke={c.fg} strokeWidth={1.8} strokeLinecap="round" /></Svg>
+    </Pressable>
+  );
+  return (
+    <View style={[st.row, { paddingVertical: space.s3 }]} accessible={false}>
+      {key(-1, canDown)}
+      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline' }} accessible accessibilityLabel={`${label}, ${value} ${unit ?? ''}`}>
+        <Roll value={value} v="fig" style={{ fontSize: type.t1 * 1.2, lineHeight: type.t1 * 1.4 }} />
+        {unit ? <T v="unit" style={{ marginLeft: 4 }}>{unit}</T> : null}
+      </View>
+      {key(1, canUp)}
+    </View>
+  );
+}
+
+export function Segmented<V extends string | number>({ value, options, onChange, label }:
+  { value: V; options: readonly (readonly [V, string])[]; onChange: (v: V) => void; label: string }) {
+  const { c, reduceMotion } = usePrefs();
+  const [w, setW] = useState(0);
+  const i = Math.max(0, options.findIndex(o => o[0] === value));
+  const x = useRef(new Animated.Value(i)).current;
+  useEffect(() => { reduceMotion ? x.setValue(i) : Animated.spring(x, { toValue: i, useNativeDriver: NATIVE, damping: 18, stiffness: 220 }).start(); }, [i]);
+  const seg = (w - 6) / options.length;
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+      style={{ flexDirection: 'row', backgroundColor: c.fill2, borderRadius: radius.capsule, padding: 3, minWidth: 200, flexGrow: 1 }}>
+      {w > 0 && <Animated.View style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: radius.capsule, backgroundColor: c.fill,
+        transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, options.length - 1)], outputRange: [0, seg * Math.max(1, options.length - 1)] }) }] }} />}
+      {options.map(([v, l]) => (
+        <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => { tick(); onChange(v); }}
+          style={{ flex: 1, minHeight: size.hit, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s2 }}>
+          <T v="sub" tone={v === value ? 'fg' : 'fg2'} style={{ textAlign: 'center' }}>{l}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/* ---------- the switch: the toggle of the GT Electric's dashboard seen straight on ----------
+   Knurled nut and bat lever, modelled in Blender from Totem's CAD parts in the metal of the car on show and
+   rendered in 17 positions of the lever, 5 degrees apart. As on the car (REAR / OFF, AIR / OFF), the lever points
+   up for On and down for Off; it snaps over centre, so the middle frames pass in a blink, and bounces once on its
+   stop. The nut never moves. */
+const TOGGLE_FRAMES = 17;
+const toggleRange = (() => {
+  const inR: number[] = [], out: number[] = [];
+  for (let f = TOGGLE_FRAMES - 1; f >= 0; f--) { //   p = 0 is Off (last frame), p = 1 is On (frame 0)
+    const p = (TOGGLE_FRAMES - 1 - f) / (TOGGLE_FRAMES - 1), h = 0.5 / (TOGGLE_FRAMES - 1);
+    inR.push(f === TOGGLE_FRAMES - 1 ? -1 : p - h, f === 0 ? 2 : p + h - 0.0001); out.push(-f, -f);
+  }
+  return { inR, out };
+})();
+
+export function Toggle({ on, size: H = size.toggleH }: { on: boolean; size?: number }) {
+  const { reduceMotion } = usePrefs();
+  const finish = skinOf(useVehicle().state.car.id).finish;
+  const p = useRef(new Animated.Value(on ? 1 : 0)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (reduceMotion) { p.setValue(on ? 1 : 0); return; }
+    // only the lever moves: it resists, snaps over centre, hits its stop, bounces back by two frames (10 degrees)
+    // and settles; the knurled nut stays still, as it is screwed to the dashboard
+    const end = on ? 1 : 0, back = on ? 1 - 2 / (TOGGLE_FRAMES - 1) : 2 / (TOGGLE_FRAMES - 1);
+    Animated.sequence([
+      Animated.timing(p, { toValue: end, duration: 190, easing: Easing.bezier(0.7, 0, 0.9, 0.6), useNativeDriver: NATIVE }),
+      Animated.timing(p, { toValue: back, duration: 70, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }),
+      Animated.timing(p, { toValue: end, duration: 120, easing: Easing.in(Easing.quad), useNativeDriver: NATIVE })
+    ]).start();
+  }, [on]);
+  return (
+    <Animated.View style={{ width: H, height: H, overflow: 'hidden' }} pointerEvents="none">
+      <Animated.View style={{ width: H * TOGGLE_FRAMES, height: H,
+        transform: [{ translateX: p.interpolate({ inputRange: toggleRange.inR, outputRange: toggleRange.out.map(f => f * H) }) }] }}>
+        <Image source={CONTROL.toggle[finish]} style={{ width: H * TOGGLE_FRAMES, height: H }} resizeMode="stretch" accessibilityIgnoresInvertColors />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** A ground of carbon fibre twill, light or dark with the theme: the ground of technical readings. */
+export function Carbon({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { scheme } = usePrefs();
+  return (
+    <View style={[{ borderRadius: radius.group, overflow: 'hidden' }, style]}>
+      <Image source={CARBON[scheme]} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
+      {children}
+    </View>
+  );
+}
+
+export function SwitchRow({ label, detail, on, onChange }: { label: string; detail?: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Row label={label} detail={detail} role="switch" minH={76} onPress={() => { thud(); onChange(!on); }}
+      a11y={{ accessibilityState: { checked: on }, accessibilityLabel: label, accessibilityHint: detail }}>
+      <T v="sub" style={{ marginLeft: space.s3, marginRight: space.s1, minWidth: 26, textAlign: 'right' }}>{on ? 'On' : 'Off'}</T>
+      <Toggle on={on} />
+    </Row>
+  );
+}
+
+/* ---------- the level of the battery, with the charge limit that can be dragged ---------- */
+export function Level({ soc, limit, charging, onLimit, fromZero }: { soc: number; limit: number; charging: boolean; onLimit?: (v: number) => void; fromZero?: boolean }) {
+  const { c, reduceMotion } = usePrefs();
+  const [w, setW] = useState(0);
+  const left = useRef(0);
+  const track = useRef<any>(null);
+  const fill = useRef(new Animated.Value(fromZero && !reduceMotion ? 0 : soc)).current;
+  const sheen = useRef(new Animated.Value(0)).current;
+  const opening = useRef(!!fromZero && !reduceMotion);
+  useEffect(() => {
+    if (reduceMotion) { fill.setValue(soc); return; }
+    const d = opening.current; opening.current = false;
+    Animated.timing(fill, { toValue: soc, duration: d ? 1400 : 900, delay: d ? 600 : 0, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
+  }, [soc]);
+  useEffect(() => {
+    if (!charging || reduceMotion) { sheen.stopAnimation(); sheen.setValue(0); return; }
+    const loop = Animated.loop(Animated.timing(sheen, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }));
+    loop.start(); return () => loop.stop();
+  }, [charging, reduceMotion]);
+  const last = useRef(limit); last.current = limit;
+  const set = (pageX: number) => {
+    if (!onLimit || !w) return;
+    const v = Math.min(100, Math.max(50, Math.round(((pageX - left.current) / w) * 20) * 5));
+    if (v !== last.current) { last.current = v; tick(); onLimit(v); }
+  };
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: e => { const x = e.nativeEvent.pageX; track.current?.measureInWindow((l: number) => { left.current = l; set(x); }); },
+    onPanResponderMove: e => set(e.nativeEvent.pageX)
+  })).current;
+  return (
+    <View>
+      <View ref={track} {...(onLimit ? pan.panHandlers : {})} onLayout={e => setW(e.nativeEvent.layout.width)}
+        accessible accessibilityRole="adjustable" accessibilityLabel="Battery level and charge limit"
+        accessibilityValue={{ text: `${Math.round(soc)}%, limit ${limit}%` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={e => onLimit?.(Math.min(100, Math.max(50, limit + (e.nativeEvent.actionName === 'increment' ? 5 : -5))))}
+        style={{ height: 44, justifyContent: 'center' }}>
+        <View style={{ height: 12, borderRadius: 6, backgroundColor: c.fill2, overflow: 'hidden' }}>
+          <Animated.View style={{ height: 12, borderRadius: 6, backgroundColor: c.fg, overflow: 'hidden', width: fill.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }}>
+            {charging && !reduceMotion ? (
+              <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 60, backgroundColor: c.bg, opacity: 0.28,
+                transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-80, Math.max(80, w)] }) }, { skewX: '-20deg' }] }} />
+            ) : null}
+          </Animated.View>
+        </View>
+        <View style={{ position: 'absolute', left: `${limit}%`, marginLeft: -2, width: 4, height: 30, borderRadius: 2, backgroundColor: c.fg }} />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} importantForAccessibility="no-hide-descendants">
+        <T v="caption">0</T><T v="caption">Limit {limit}%</T><T v="caption">100%</T>
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s2, paddingHorizontal: space.margin, paddingVertical: space.s3, minHeight: size.row },
+  key: { width: size.key, height: size.key, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center' }
+});
