@@ -19,18 +19,17 @@ export default liveWhileInView(function Climate() {
   const { width } = useWindowDimensions();
   const k = s.climate;
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  const W = Math.min(col - 2 * space.s2, 520);
+  const W = Math.min(col - 2 * space.s1, 560);
 
   return (
     <Screen title="Climate" lead={climateLine(s, prefs)}>
       <Stage style={{ marginTop: space.s5 }}>
-        <View style={{ alignItems: 'center', paddingTop: space.s3 }} accessible accessibilityRole="image"
-          accessibilityLabel={`The climate plate of the car. Temperature knob at ${deg(k.targetC, prefs)}, A/C ${k.ac ? 'on' : 'off'}${k.ac ? ` at ${k.acPowerPct} percent` : ''}`}>
-          <ClimatePlate width={W} temp={k.targetC} tempMin={TARGET_MIN} tempMax={TARGET_MAX} ac={k.ac} fanPct={k.ac ? k.acPowerPct : 0} />
+        <View style={{ alignItems: 'center', paddingTop: space.s2 }}>
+          <ClimatePlate width={W} temp={k.targetC} tempMin={TARGET_MIN} tempMax={TARGET_MAX} ac={k.ac} fanPct={k.ac ? k.acPowerPct : 0} tempWord={deg(k.targetC, prefs)} />
         </View>
         <View style={{ alignItems: 'center', marginTop: space.s4, marginBottom: space.s5 }}>
           <Roll value={deg(k.targetC, prefs)} v="fig" />
-          <T v="sub">Set on the dashboard</T>
+          <T v="sub">Touch the knobs and the lever, as in the car</T>
         </View>
       </Stage>
 

@@ -93,16 +93,16 @@ export const LOGO_GTE = require('../../assets/img/gte-logo-white.png');
 export const LOGO_GTE_RATIO = 1200 / 211;
 
 /* The car's own controls, rendered from Totem's CAD parts (app/cad/comandi, tools/blender_cad.py and
-   tools/build_cad_assets.py), straight on, in the metal of each car. Their measures in millimetres are in cad.json,
+   tools/build_cad_assets.py), straight on, in neutral satin aluminium: a dark set for the dark theme, a light set for the light theme. Their measures in millimetres are in cad.json,
    so a knob or a lever sits on its plate by the drawing. */
 export const CAD = {
-  startBezel: { bronze: require('../../assets/img/cad/start-bezel-bronze.webp'), gold: require('../../assets/img/cad/start-bezel-gold.webp') },
+  startBezel: { dark: require('../../assets/img/cad/start-bezel-dark.webp'), light: require('../../assets/img/cad/start-bezel-light.webp') },
   startButton: { off: require('../../assets/img/cad/start-button-off.webp'), on: require('../../assets/img/cad/start-button-on.webp') },
-  dnaBezel: { bronze: require('../../assets/img/cad/dna-bezel-bronze.webp'), gold: require('../../assets/img/cad/dna-bezel-gold.webp') },
-  manettino: { bronze: require('../../assets/img/cad/manettino-bronze.webp'), gold: require('../../assets/img/cad/manettino-gold.webp') },
-  plate: { bronze: require('../../assets/img/cad/hvac-plate-bronze.webp'), gold: require('../../assets/img/cad/hvac-plate-gold.webp') },
-  knobTemp: { bronze: require('../../assets/img/cad/knob-temp-bronze.webp'), gold: require('../../assets/img/cad/knob-temp-gold.webp') },
-  knobFan: { bronze: require('../../assets/img/cad/knob-fan-bronze.webp'), gold: require('../../assets/img/cad/knob-fan-gold.webp') },
-  leverAc: { bronze: require('../../assets/img/cad/lever-ac-bronze.webp'), gold: require('../../assets/img/cad/lever-ac-gold.webp') },
-  leverDemist: { bronze: require('../../assets/img/cad/lever-demist-bronze.webp'), gold: require('../../assets/img/cad/lever-demist-gold.webp') }
+  dnaBezel: { dark: require('../../assets/img/cad/dna-bezel-dark.webp'), light: require('../../assets/img/cad/dna-bezel-light.webp') },
+  manettino: { dark: require('../../assets/img/cad/manettino-dark.webp'), light: require('../../assets/img/cad/manettino-light.webp') },
+  plate: { dark: require('../../assets/img/cad/hvac-plate-dark.webp'), light: require('../../assets/img/cad/hvac-plate-light.webp') },
+  knobTemp: { dark: require('../../assets/img/cad/knob-temp-dark.webp'), light: require('../../assets/img/cad/knob-temp-light.webp') },
+  knobFan: { dark: require('../../assets/img/cad/knob-fan-dark.webp'), light: require('../../assets/img/cad/knob-fan-light.webp') },
+  leverAc: { dark: require('../../assets/img/cad/lever-ac-dark.webp'), light: require('../../assets/img/cad/lever-ac-light.webp') },
+  leverDemist: { dark: require('../../assets/img/cad/lever-demist-dark.webp'), light: require('../../assets/img/cad/lever-demist-light.webp') }
 } as const;

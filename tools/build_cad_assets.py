@@ -24,7 +24,7 @@ def holes(im):
 
 def save(im, name, q=90): im.save(os.path.join(dst, name + '.webp'), quality=q, method=6)
 
-for f in ('bronze', 'gold'):
+for f in ('dark', 'light'):
     for part in ('start-bezel', 'dna-bezel'):
         im = Image.open(os.path.join(src, f'{part}-{f}.png')).convert('RGBA')
         _, cx, cy, hr = holes(im)[0]

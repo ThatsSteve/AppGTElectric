@@ -47,7 +47,7 @@ export default liveWhileInView(function Overview() {
   );
 });
 
-/** The car's instruments in one block that opens Drive: the dial with speed and current on the left, the gear and
+/** The car's instruments in one block; the dial opens Drive, the selectors turn as in the car: the dial with speed and current on the left, the gear and
    the drive mode selectors stacked on the right, as on the car the selectors sit beside the gauges. */
 function Instruments({ s, col }: { s: VehicleState; col: number }) {
   const { c, prefs, reduceMotion } = usePrefs();
@@ -56,16 +56,16 @@ function Instruments({ s, col }: { s: VehicleState; col: number }) {
   const sel = Math.min(72, Math.round(inner * 0.24)), dial = Math.min(260, inner - sel - space.s3);
   return (
     <Animated.View style={{ marginTop: space.s4, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Drive. ${s.on ? 'Car on' : 'Car off'}, gear ${GEAR_NAME[s.gear]}, ${modeName(s)} mode`} accessibilityHint="Opens Drive"
-        onPress={() => { tick(); router.navigate('/drive'); }}
-        style={({ pressed }) => ({ borderRadius: radius.group, padding: pad, backgroundColor: pressed ? c.groupHi : c.group,
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' })}>
-        <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
+      <View style={{ borderRadius: radius.group, padding: pad, backgroundColor: c.group, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Drive" accessibilityHint="Opens Drive" onPress={() => { tick(); router.navigate('/drive'); }}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+          <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
+        </Pressable>
         <View style={{ gap: space.s2, alignItems: 'center' }}>
-          <Selector value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
-          <Selector bezel="dna" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={s.drive.mode === 'efficiency' ? 'Efficiency' : modeName(s)} size={sel} />
+          <Selector control="gear" value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
+          <Selector control="mode" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={s.drive.mode === 'efficiency' ? 'Efficiency' : modeName(s)} size={sel} />
         </View>
-      </Pressable>
+      </View>
     </Animated.View>
   );
 }

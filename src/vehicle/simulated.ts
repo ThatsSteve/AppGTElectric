@@ -3,7 +3,7 @@
    Documented values: brand/06-product-lineup-and-heritage.md (81 kWh, 12 modules, 590 hp, AC Type 2 up to 6.6 kW,
    DC CCS up to 90 kW, up to 400 V). Values marked "assumed" are listed with their reasons in app/METODO.md and are
    replaced by the real signals once the gateway is connected. */
-import { ChargeSource, DriveMode, POWER_MAX_A, PlugState, REGEN_MAX_A, VehicleClient, VehicleState } from './types';
+import { ChargeSource, DriveMode, Gear, POWER_MAX_A, PlugState, REGEN_MAX_A, TARGET_MAX, TARGET_MIN, VehicleClient, VehicleState } from './types';
 
 export const CARS = {
   amelie: { id: 'amelie', name: 'Amelie', chassis: 'No. 016', paint: 'Lagoon Teal' },
@@ -65,13 +65,15 @@ type Inner = {
   car: CarId; soc: number; use: Use; source: ChargeSource; added: number;
   mode: DriveMode; effPower: number; effRegen: number; weather: Weather; t: number; pinError: boolean;
   historyKw: number[]; historyA: number[];
+  /** Set from the app's own controls in the demonstration: the gear, and the climate where it differs from the preset. */
+  gear: Gear; ac: boolean | null; target: number | null; fan: number | null;
 };
 
 export class SimulatedVehicle implements VehicleClient {
   private s: Inner = {
     car: 'amelie', soc: 75, use: 'driving', source: 'ac', added: 0,
     mode: 'normal', effPower: MODES.efficiency.power, effRegen: MODES.efficiency.regen, weather: 'cool', t: 20, pinError: false,
-    historyKw: [], historyA: []
+    historyKw: [], historyA: [], gear: 'D', ac: null, target: null, fan: null
   };
   private listeners = new Set<(s: VehicleState) => void>();
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -86,9 +88,14 @@ export class SimulatedVehicle implements VehicleClient {
     const m = this.s.mode === 'efficiency' ? { power: this.s.effPower, regen: this.s.effRegen } : MODES[this.s.mode];
     return { mode: this.s.mode, powerPct: m.power, regenPct: m.regen };
   }
+  /** The climate as set: the preset of the demonstration, with what was set from the app's controls over it. */
+  private climate() {
+    const w = WEATHER[this.s.weather], ac = this.s.ac ?? w.ac;
+    return { heater: w.heater, ac, acPower: ac ? (this.s.fan ?? (w.ac ? w.acPower : 50)) : 0, target: this.s.target ?? w.target };
+  }
   private climateW() {
     if (this.s.use !== 'driving') return 0; //   the climate runs while the car is on, with someone in it
-    const w = WEATHER[this.s.weather];
+    const w = this.climate();
     return (w.heater ? HEATER_W : 0) + (w.ac ? (AC_W * w.acPower) / 100 : 0);
   }
   private wallKw(soc = this.s.soc) {
@@ -103,6 +110,7 @@ export class SimulatedVehicle implements VehicleClient {
      through the motor's efficiency, capped by the power the mode allows; when slowing, regeneration recovers what
      the mode allows and the brakes take the rest. */
   private drivingKw(t: number) {
+    if (this.s.gear !== 'D') return -(AUX_W + this.climateW()) / 1000; //   on, standing in N or R: only the car's own systems draw
     const d = this.drive(), v = cycleKmh(t) / 3.6, a = (cycleKmh(t + 0.25) - cycleKmh(t - 0.25)) / 3.6 / 0.5;
     const wheel = (MASS * a + 0.5 * RHO * CDA * v * v + (v > 0.1 ? CRR * MASS * G : 0)) * v; // W
     const V = SERIES * ocv(this.s.soc); //   the current limits act at the pack voltage of the moment
@@ -135,7 +143,7 @@ export class SimulatedVehicle implements VehicleClient {
   private step(realS: number) {
     const s = this.s;
     if (s.use === 'driving') {
-      s.t += realS;
+      if (s.gear === 'D') s.t += realS;
       const kw = this.drivingKw(s.t);
       s.soc = clamp(s.soc + (kw * realS) / 3600 / CAPACITY * 100, 0, 100);
       s.historyA = [...s.historyA.slice(1), (kw * 1000) / this.packV(kw)];
@@ -152,11 +160,11 @@ export class SimulatedVehicle implements VehicleClient {
 
   // ---------- VehicleClient ----------
   getState(): VehicleState {
-    const s = this.s, kw = this.batteryKw(), v = this.packV(kw), w = WEATHER[s.weather];
+    const s = this.s, kw = this.batteryKw(), v = this.packV(kw), w = this.climate();
     const driving = s.use === 'driving';
     return {
       car: CARS[s.car],
-      on: driving, gear: driving ? 'D' : 'N', speedKmh: driving ? cycleKmh(s.t) : 0, drive: this.drive(),
+      on: driving, gear: driving ? s.gear : 'N', speedKmh: driving && s.gear === 'D' ? cycleKmh(s.t) : 0, drive: this.drive(),
       soc: s.soc, packV: v, packA: (kw * 1000) / v,
       isolationKohm: ISOLATION + Math.sin(s.t / 40) * 60, //   assumed: a dry car reads megohms; the alarm threshold is 500 ohm per volt (about 200 kilohm)
       cellsV: Array.from({ length: SERIES }, (_, i) => v / SERIES + spread(i)), cellsPerModule: PER_MODULE,
@@ -165,7 +173,7 @@ export class SimulatedVehicle implements VehicleClient {
         status: this.plug, pin: s.pinError && this.plug !== 'unplugged' ? 'error' : this.plug === 'unplugged' ? 'unlocked' : 'locked', source: this.plug === 'unplugged' ? null : s.source,
         kw: this.wallKw(), minutesToFull: this.minutesToFull(), addedKwh: s.added
       },
-      climate: { heater: w.heater, ac: w.ac, targetC: w.target, acPowerPct: w.ac ? w.acPower : 0 },
+      climate: { heater: w.heater, ac: w.ac, targetC: w.target, acPowerPct: w.acPower },
       service: { due: 'March 2027', kmLeft: 4200, last: 'March 2026, at the atelier in Treviso' },
       consumption: CONSUMPTION, historyKw: s.historyKw, historyA: s.historyA, updatedAt: Date.now(), online: true
     };
@@ -184,12 +192,39 @@ export class SimulatedVehicle implements VehicleClient {
     const s = this.s;
     if (use === 'charging' && s.soc > 95) s.soc = 62;
     if (use === 'charging' && s.use !== 'charging') s.added = 0;
-    s.use = use; this.refill(); this.emit();
+    s.use = use; if (use === 'driving') s.gear = 'D'; this.refill(); this.emit();
   }
   demoSetSource(src: ChargeSource) { this.s.source = src; this.refill(); this.emit(); }
   demoSetMode(mode: DriveMode) { this.s.mode = mode; this.emit(); }
   demoSetPinError(on: boolean) { this.s.pinError = on; this.emit(); }
   get demoPinError() { return this.s.pinError; }
-  demoSetWeather(w: Weather) { this.s.weather = w; this.emit(); }
+  demoSetWeather(w: Weather) { const s = this.s; s.weather = w; s.ac = s.target = s.fan = null; this.emit(); }
   get demoWeather() { return this.s.weather; }
+
+  // ---------- the car's controls, touched in the app ----------
+  /* In this demonstration they act on the simulated car, as the real control would on the real one. The gateway
+     sends no command today: when Revive adds them, these are the calls to forward (app/METODO.md, A32). */
+  /** The start button: switches the car on (standing, in N) or off. With a cable in, the car stays off. */
+  pressStart() {
+    const s = this.s;
+    if (s.use === 'charging' || s.use === 'plugged') return false;
+    s.use = s.use === 'driving' ? 'parked' : 'driving'; s.gear = 'N'; this.refill(); this.emit(); return true;
+  }
+  /** The gear selector, one step: N, D, R and round again. Only with the car on. */
+  turnGear() {
+    const s = this.s; if (s.use !== 'driving') return false;
+    s.gear = s.gear === 'N' ? 'D' : s.gear === 'D' ? 'R' : 'N'; this.refill(); this.emit(); return true;
+  }
+  /** The drive mode selector, one step: Dynamic, Normal, Advanced Efficiency and round again. */
+  turnMode() { const s = this.s; s.mode = s.mode === 'dynamic' ? 'normal' : s.mode === 'normal' ? 'efficiency' : 'dynamic'; this.emit(); return true; }
+  /** The temperature knob, half a degree warmer or cooler. */
+  turnTemperature(by: number) { const c = this.climate(); this.s.target = clamp(c.target + by, TARGET_MIN, TARGET_MAX); this.emit(); return true; }
+  /** The A/C lever. */
+  flipAc() { this.s.ac = !this.climate().ac; this.emit(); return true; }
+  /** The fan knob, one mark: a third, two thirds, full and round again. With the A/C off it switches it on. */
+  turnFan() {
+    const c = this.climate();
+    if (!c.ac) { this.s.ac = true; this.s.fan = 33; } else this.s.fan = c.acPower >= 100 ? 33 : c.acPower >= 66 ? 100 : 66;
+    this.emit(); return true;
+  }
 }

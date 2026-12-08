@@ -45,7 +45,7 @@ export function status(s: VehicleState) {
   if (c.status === 'charging') return `Charging on ${srcWord(s)}, full at ${clock(c.minutesToFull ?? 0)}.`;
   if (c.status === 'plugged') return full(s) ? 'Fully charged. The cable can be removed.' : `Cable connected, charging paused at ${fix(s.soc)}%.`;
   if (!s.on) return 'Switched off, cable unplugged.';
-  return s.gear === 'N' ? `Switched on, in neutral, ${modeName(s)} mode.` : `On the road, ${modeName(s)} mode.`;
+  return s.gear === 'N' ? 'Switched on, in neutral.' : s.gear === 'R' ? 'Switched on, in reverse.' : `On the road, ${modeName(s)} mode.`;
 }
 
 /** The pack current in words: what it is doing, for the readings that show it without a sign. */

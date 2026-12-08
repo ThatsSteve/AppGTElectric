@@ -19,8 +19,8 @@ export default liveWhileInView(function Drive() {
   const { prefs } = usePrefs();
   const { width } = useWindowDimensions();
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  const dial = Math.min(320, col - 2 * space.s3), sel = Math.min(96, Math.round(col * 0.26));
-  const lead = !s.on ? 'Switched off, in neutral' : s.gear === 'N' ? `Switched on, in neutral, ${modeName(s)} mode` : `On the road in ${modeName(s)} mode`;
+  const dial = Math.min(320, col - 2 * space.s3), sel = Math.min(120, Math.round(col * 0.32));
+  const lead = !s.on ? 'Switched off, in neutral' : s.gear === 'N' ? 'Switched on, in neutral' : s.gear === 'R' ? 'Switched on, in reverse' : `On the road in ${modeName(s)} mode`;
   const iso = isolation(s);
   const efficiency = s.drive.mode === 'efficiency';
 
@@ -30,8 +30,8 @@ export default liveWhileInView(function Drive() {
         <View style={{ paddingTop: space.s5, paddingHorizontal: space.s3, paddingBottom: space.s5 }}>
           <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginTop: space.s4 }}>
-            <Selector value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
-            <Selector bezel="dna" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={efficiency ? 'Efficiency' : modeName(s)} size={sel} />
+            <Selector control="gear" value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
+            <Selector control="mode" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={efficiency ? 'Efficiency' : modeName(s)} size={sel} />
           </View>
         </View>
       </Stage>
