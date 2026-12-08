@@ -24,15 +24,28 @@ export function clock(minutesFromNow: number) {
 export const range = (s: VehicleState, style: keyof VehicleState['consumption'] = 'everyday') => (s.energyKwh * 1000) / s.consumption[style];
 const srcWord = (s: VehicleState) => (s.charger.source === 'dc' ? 'direct current' : 'alternating current');
 export const modeName = (s: VehicleState) => MODE_NAME[s.drive.mode];
-export const driving = (s: VehicleState) => s.gear !== 'P';
+/** The car is on with high voltage: it can be driven. */
+export const driving = (s: VehicleState) => s.on;
 export const full = (s: VehicleState) => s.soc >= 99.95;
+
+/** The pin that holds the charging connector, in words. */
+export const pinWord = (s: VehicleState) => ({ locked: 'Locked', unlocked: 'Unlocked', error: 'Error' })[s.charger.pin];
+
+/** Insulation of the high voltage from the body, read by the motor's controller. The usual floor for an electric car
+   is 500 ohm per volt of the pack (ISO 6469-1, UNECE R100): at 400 V that is 200 kilohm. */
+export function isolation(s: VehicleState) {
+  const floor = (500 * s.packV) / 1000, k = s.isolationKohm;
+  return { value: k >= 1000 ? fix(k / 1000, 2) : fix(k), unit: k >= 1000 ? 'MΩ' : 'kΩ', word: k >= floor ? 'good' : 'low, see the atelier' };
+}
 
 /** One sentence that says the state of the charge. */
 export function status(s: VehicleState) {
   const c = s.charger;
+  if (c.pin === 'error' && c.status !== 'unplugged') return 'The connector pin reports an error. Charging waits until it is locked.';
   if (c.status === 'charging') return `Charging on ${srcWord(s)}, full at ${clock(c.minutesToFull ?? 0)}.`;
   if (c.status === 'plugged') return full(s) ? 'Fully charged. The cable can be removed.' : `Cable connected, charging paused at ${fix(s.soc)}%.`;
-  return driving(s) ? `On the road, ${modeName(s)} mode.` : 'Parked, cable unplugged.';
+  if (!s.on) return 'Switched off, cable unplugged.';
+  return s.gear === 'N' ? `Switched on, in neutral, ${modeName(s)} mode.` : `On the road, ${modeName(s)} mode.`;
 }
 
 /** The pack current in words: what it is doing, for the readings that show it without a sign. */

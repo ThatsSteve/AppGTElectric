@@ -5,8 +5,10 @@
    screens and the owner's notes), or a value worked out from those signals, marked "derived". A signal that is
    not on the list stays out of the contract until Revive confirms it (app/METODO.md, "Segnali da chiedere"). */
 
-/** Gear selector of the car. */
-export type Gear = 'P' | 'R' | 'N' | 'D';
+/** Gear selector of the car: reverse, neutral, drive. The car has no P: standing still and switched off it is in N. */
+export type Gear = 'R' | 'N' | 'D';
+/** State of the pin that holds the charging connector in the socket. */
+export type Pin = 'locked' | 'unlocked' | 'error';
 /** Drive modes. In Dynamic and Normal power and regeneration are fixed by the car; in Advanced Efficiency the
    driver sets both from the car. */
 export type DriveMode = 'dynamic' | 'normal' | 'efficiency';
@@ -18,6 +20,8 @@ export interface VehicleState {
   car: { id: string; name: string; chassis: string; paint: string };
 
   /* ---------- driving ---------- */
+  /** The car is switched on with its start button (high voltage on). */
+  on: boolean;
   gear: Gear;
   speedKmh: number;
   drive: {
@@ -33,6 +37,8 @@ export interface VehicleState {
   soc: number;
   /** Pack voltage, V. */
   packV: number;
+  /** Insulation resistance of the high-voltage system measured by the motor's controller, kilohm. */
+  isolationKohm: number;
   /** Pack current, A: positive into the battery (charging, regeneration), negative while the battery drives the car. */
   packA: number;
   /** Voltage of every cell in series, V, in pack order (module A cells first). */
@@ -46,8 +52,8 @@ export interface VehicleState {
   /* ---------- charger ---------- */
   charger: {
     status: PlugState;
-    /** The car holds the connector in the socket. */
-    locked: boolean;
+    /** The pin that holds the connector: locked, unlocked or in error. */
+    pin: Pin;
     /** Alternating current (Type 2) or direct current (CCS); null when unplugged. */
     source: ChargeSource | null;
     /** Charging power, kW. */
@@ -89,6 +95,6 @@ export interface VehicleClient {
 export const TARGET_MIN = 16;
 export const TARGET_MAX = 28;
 export const MODE_NAME: Record<DriveMode, string> = { dynamic: 'Dynamic', normal: 'Normal', efficiency: 'Advanced Efficiency' };
-/** The motor's full power, kW (590 hp, brand/06-product-lineup-and-heritage.md), and the most regeneration recovers, kW (assumed, app/METODO.md). */
-export const MOTOR_KW = 434;
-export const REGEN_KW = 120;
+/** Scale of the pack current (owner, 8 December 2026): up to 1100 A drawn in Dynamic, up to 200 A of regeneration. */
+export const POWER_MAX_A = 1100;
+export const REGEN_MAX_A = 200;

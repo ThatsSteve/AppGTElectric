@@ -6,8 +6,8 @@ import { Button, Roll, T } from './kit';
 import { usePrefs } from './prefs';
 import { font, radius, space, type } from './theme';
 
-/** The one large figure of a screen, with its companion on the right. */
-export function Figure({ value, unit, side, sideLabel, countUp }: { value: string; unit: string; side: string; sideLabel: string; countUp?: boolean }) {
+/** The one large figure of a screen, with its companion on the right: a figure with its label, or any element (aside). */
+export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value: string; unit: string; side?: string; sideLabel?: string; aside?: ReactNode; countUp?: boolean }) {
   const { reduceMotion } = usePrefs();
   const [shown, setShown] = useState(countUp && !reduceMotion ? '0' : value);
   const counting = useRef(countUp && !reduceMotion);
@@ -15,21 +15,23 @@ export function Figure({ value, unit, side, sideLabel, countUp }: { value: strin
     if (!counting.current) return;
     const a = new Animated.Value(0), to = parseFloat(value);
     const id = a.addListener(({ value: v }) => setShown(String(Math.round(v))));
-    Animated.timing(a, { toValue: to, duration: 1300, delay: 500, easing: Easing.out(Easing.cubic), useNativeDriver: false })
+    Animated.timing(a, { toValue: to, duration: 900, delay: 250, easing: Easing.out(Easing.cubic), useNativeDriver: false })
       .start(() => { counting.current = false; a.removeListener(id); setShown(value); });
   }, []);
   useEffect(() => { if (!counting.current) setShown(value); }, [value]);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.s3, marginTop: space.s5 }}
-      accessible accessibilityLabel={`${value} ${unit}, ${side} ${sideLabel}`}>
+      accessible={!aside} accessibilityLabel={side ? `${value} ${unit}, ${side} ${sideLabel}` : `${value} ${unit}`}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
         <T v="hero" style={{ marginLeft: -2 }}>{shown}</T>
         <T v="unit" style={{ fontSize: type.t1, fontFamily: font.figure, marginLeft: 2 }}>{unit}</T>
       </View>
-      <View style={{ alignItems: 'flex-end', marginLeft: 'auto', paddingBottom: 6 }}>
-        <Roll value={side} v="fig" />
-        <T v="sub">{sideLabel}</T>
-      </View>
+      {aside ? <View style={{ marginLeft: 'auto', paddingBottom: 6 }}>{aside}</View> : side ? (
+        <View style={{ alignItems: 'flex-end', marginLeft: 'auto', paddingBottom: 6 }}>
+          <Roll value={side} v="fig" />
+          <T v="sub">{sideLabel}</T>
+        </View>
+      ) : null}
     </View>
   );
 }

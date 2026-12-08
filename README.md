@@ -23,7 +23,8 @@ Inside Totem's working repository this folder is `app/totem-app`; `python -I too
 ## Structure
 | Path | What it is |
 |---|---|
-| `src/app/` | Routes. `(tabs)/index` (Overview), `battery` (with charging), `drive` (gear, speed, current, drive mode), `climate`, then `car` (Your car: photographs, the making of, specification, care); `settings` opens as a modal |
+| `src/vehicle/VehicleProvider.tsx` | One store of readings outside React; `liveWhileInView(Screen)` makes only the screen in view re-render, so animations stay fluid on the phone |
+| `src/app/` | Routes. `(tabs)/index` (Overview), `drive` (dial, gear and mode selectors, isolation), `charging` (charger, connector pin, Electromaps), `battery` (charge, pack voltage, cells), `climate`, then `car` (Your car: photographs, the making of, specification, care); `settings` opens as a modal |
 | `src/vehicle/types.ts` | **The contract with the car**, read only: `VehicleState` with the signals the gateway gives (gear, speed, drive mode with power and regeneration, state of charge, pack voltage and current, cell voltages, charger status, connector lock, AC or DC, charging power, minutes to full, heater, A/C, set temperature, A/C power) and the values derived from them. `VehicleClient` has only `getState` and `subscribe` |
 | `src/vehicle/simulated.ts` | A model of the car implementing the contract (a 94-second drive in real time with road load and the limits of each drive mode, cell voltage curve, charger efficiency, fast-charge taper). Replace with a gateway client implementing `VehicleClient` |
 | `src/vehicle/VehicleProvider.tsx` | Where the client is created: the one line to change. `ACCESS`: an owner sees only the car of their chassis number; this build is Totem's test access to every car |

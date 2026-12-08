@@ -3,7 +3,7 @@
    Documented values: brand/06-product-lineup-and-heritage.md (81 kWh, 12 modules, 590 hp, AC Type 2 up to 6.6 kW,
    DC CCS up to 90 kW, up to 400 V). Values marked "assumed" are listed with their reasons in app/METODO.md and are
    replaced by the real signals once the gateway is connected. */
-import { ChargeSource, DriveMode, MOTOR_KW, PlugState, REGEN_KW, VehicleClient, VehicleState } from './types';
+import { ChargeSource, DriveMode, POWER_MAX_A, PlugState, REGEN_MAX_A, VehicleClient, VehicleState } from './types';
 
 export const CARS = {
   amelie: { id: 'amelie', name: 'Amelie', chassis: 'No. 016', paint: 'Lagoon Teal' },
@@ -19,11 +19,12 @@ const AC_KW = 6.6, AC_EFF = 0.92; //                      on-board charger: 6.6 
 const DC_MAX = 90;
 const CONSUMPTION = { calm: 145, everyday: 165, spirited: 210 }; // Wh/km, assumed; 81 kWh over 400 to 500 km gives 162 to 202
 
-/* Driving: motor and regeneration limits in types.ts; mass, air and tyres assumed for a light carbon coupé. */
+/* Driving: current limits in types.ts (1100 A drawn, 200 A recovered); mass, air and tyres assumed for a light carbon coupé. */
 const MASS = 1350, CDA = 0.6, CRR = 0.011, RHO = 1.2, G = 9.81, ETA = 0.9, REGEN_ETA = 0.8, AUX_W = 300;
-/* Drive modes, assumed: Dynamic and Normal are fixed by the car, Advanced Efficiency starts here and is set by the driver. */
+/* Drive modes on the DNA selector: share of the 1100 A and of the 200 A each allows. Dynamic reaches both in full
+   (owner, 8 December 2026); Normal assumed; Advanced Efficiency starts here and is set by the driver. */
 export const MODES: Record<DriveMode, { power: number; regen: number }> = {
-  dynamic: { power: 100, regen: 80 }, normal: { power: 75, regen: 50 }, efficiency: { power: 55, regen: 90 }
+  dynamic: { power: 100, regen: 100 }, normal: { power: 70, regen: 60 }, efficiency: { power: 45, regen: 90 }
 };
 /* A country drive that repeats every 94 s, in real time: time (s), speed (km/h). */
 const CYCLE: [number, number][] = [[0, 0], [3, 0], [11, 50], [28, 50], [40, 90], [62, 90], [72, 30], [82, 30], [90, 0], [94, 0]];
@@ -41,6 +42,7 @@ export type Weather = keyof typeof WEATHER;
 export type Use = 'driving' | 'charging' | 'plugged' | 'parked';
 
 const HISTORY = 60;
+const ISOLATION = 2800; //                                 kilohm, assumed
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -61,14 +63,14 @@ function cycleKmh(t: number) {
 
 type Inner = {
   car: CarId; soc: number; use: Use; source: ChargeSource; added: number;
-  mode: DriveMode; effPower: number; effRegen: number; weather: Weather; t: number;
+  mode: DriveMode; effPower: number; effRegen: number; weather: Weather; t: number; pinError: boolean;
   historyKw: number[]; historyA: number[];
 };
 
 export class SimulatedVehicle implements VehicleClient {
   private s: Inner = {
     car: 'amelie', soc: 75, use: 'driving', source: 'ac', added: 0,
-    mode: 'normal', effPower: MODES.efficiency.power, effRegen: MODES.efficiency.regen, weather: 'cool', t: 20,
+    mode: 'normal', effPower: MODES.efficiency.power, effRegen: MODES.efficiency.regen, weather: 'cool', t: 20, pinError: false,
     historyKw: [], historyA: []
   };
   private listeners = new Set<(s: VehicleState) => void>();
@@ -103,7 +105,8 @@ export class SimulatedVehicle implements VehicleClient {
   private drivingKw(t: number) {
     const d = this.drive(), v = cycleKmh(t) / 3.6, a = (cycleKmh(t + 0.25) - cycleKmh(t - 0.25)) / 3.6 / 0.5;
     const wheel = (MASS * a + 0.5 * RHO * CDA * v * v + (v > 0.1 ? CRR * MASS * G : 0)) * v; // W
-    const out = wheel >= 0 ? Math.min(wheel / ETA, (MOTOR_KW * 1000 * d.powerPct) / 100) : -Math.min(-wheel * REGEN_ETA, (REGEN_KW * 1000 * d.regenPct) / 100);
+    const V = SERIES * ocv(this.s.soc); //   the current limits act at the pack voltage of the moment
+    const out = wheel >= 0 ? Math.min(wheel / ETA, (POWER_MAX_A * V * d.powerPct) / 100) : -Math.min(-wheel * REGEN_ETA, (REGEN_MAX_A * V * d.regenPct) / 100);
     return -(out + AUX_W + this.climateW()) / 1000;
   }
   private batteryKw() {
@@ -153,12 +156,13 @@ export class SimulatedVehicle implements VehicleClient {
     const driving = s.use === 'driving';
     return {
       car: CARS[s.car],
-      gear: driving ? 'D' : 'P', speedKmh: driving ? cycleKmh(s.t) : 0, drive: this.drive(),
+      on: driving, gear: driving ? 'D' : 'N', speedKmh: driving ? cycleKmh(s.t) : 0, drive: this.drive(),
       soc: s.soc, packV: v, packA: (kw * 1000) / v,
+      isolationKohm: ISOLATION + Math.sin(s.t / 40) * 60, //   assumed: a dry car reads megohms; the alarm threshold is 500 ohm per volt (about 200 kilohm)
       cellsV: Array.from({ length: SERIES }, (_, i) => v / SERIES + spread(i)), cellsPerModule: PER_MODULE,
       capacityKwh: CAPACITY, energyKwh: (s.soc * CAPACITY) / 100,
       charger: {
-        status: this.plug, locked: this.plug !== 'unplugged', source: this.plug === 'unplugged' ? null : s.source,
+        status: this.plug, pin: s.pinError && this.plug !== 'unplugged' ? 'error' : this.plug === 'unplugged' ? 'unlocked' : 'locked', source: this.plug === 'unplugged' ? null : s.source,
         kw: this.wallKw(), minutesToFull: this.minutesToFull(), addedKwh: s.added
       },
       climate: { heater: w.heater, ac: w.ac, targetC: w.target, acPowerPct: w.ac ? w.acPower : 0 },
@@ -184,6 +188,8 @@ export class SimulatedVehicle implements VehicleClient {
   }
   demoSetSource(src: ChargeSource) { this.s.source = src; this.refill(); this.emit(); }
   demoSetMode(mode: DriveMode) { this.s.mode = mode; this.emit(); }
+  demoSetPinError(on: boolean) { this.s.pinError = on; this.emit(); }
+  get demoPinError() { return this.s.pinError; }
   demoSetWeather(w: Weather) { this.s.weather = w; this.emit(); }
   get demoWeather() { return this.s.weather; }
 }

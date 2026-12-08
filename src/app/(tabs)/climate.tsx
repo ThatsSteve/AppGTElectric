@@ -10,9 +10,9 @@ import { Stage } from '../../ui/parts';
 import { usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { size, space } from '../../ui/theme';
-import { useVehicle } from '../../vehicle/VehicleProvider';
+import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
-export default function Climate() {
+export default liveWhileInView(function Climate() {
   const { state: s } = useVehicle();
   const { prefs } = usePrefs();
   const { width } = useWindowDimensions();
@@ -47,7 +47,7 @@ export default function Climate() {
       </Section>
     </Screen>
   );
-}
+})
 
 /** A toggle of the panel with its printed legend: the name above the lever, OFF below, as on the car. It shows the
    position of the switch in the car. */

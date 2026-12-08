@@ -9,9 +9,9 @@ import { Chevron, DataRow, Group, Row, Section } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { size, space } from '../../ui/theme';
-import { useVehicle } from '../../vehicle/VehicleProvider';
+import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
-export default function YourCar() {
+export default liveWhileInView(function YourCar() {
   const { state: s } = useVehicle();
   const { prefs } = usePrefs();
   const { width } = useWindowDimensions();
@@ -61,4 +61,4 @@ export default function YourCar() {
       ) : null}
     </Screen>
   );
-}
+})

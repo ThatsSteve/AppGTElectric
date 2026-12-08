@@ -1,60 +1,35 @@
-/* Battery, with its charging. First what the owner wants to know, in words and figures: how much is in it, how
-   far it goes, whether it is charging and when it will be full. Then the charger as the car reports it (status,
-   connector, current type, power), the range by driving style and the health of the pack. Below, on a ground of
-   carbon twill, the technical readings: the twelve modules and their cells, voltage, current, power.
-   Everything is read only: charging is started and stopped at the car and the charger. */
+/* Battery. First the charge and the voltage of the pack, the two figures the owner asked for, then the range by
+   driving style and the health of the pack in words. Below, on a ground of carbon twill, the technical readings:
+   the twelve modules and their cells, voltage, current, power. Charging has its own screen. Read only. */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
-import { PowerChart } from '../../ui/Chart';
-import { current, dist, distN, distU, dur, fix, flow, full, range, status } from '../../ui/format';
-import { tick } from '../../ui/haptics';
+import { current, dist, distN, distU, fix, flow, range, status } from '../../ui/format';
+import { NATIVE, tick } from '../../ui/haptics';
 import { Carbon, DataRow, Group, Row, Section, T } from '../../ui/kit';
 import { Figure } from '../../ui/parts';
 import { usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { radius, space } from '../../ui/theme';
-import { useVehicle } from '../../vehicle/VehicleProvider';
+import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
 const LETTERS = 'ABCDEFGHIJKL';
 
-export default function Battery() {
+export default liveWhileInView(function Battery() {
   const { state: s } = useVehicle();
   const { c, prefs } = usePrefs();
   const [mod, setMod] = useState(0);
-  const ch = s.charger, charging = ch.status === 'charging';
+  const charging = s.charger.status === 'charging';
   const cells = s.cellsV, per = s.cellsPerModule, n = cells.length / per;
   const lo = cells.indexOf(Math.min(...cells)), hi = cells.indexOf(Math.max(...cells));
   const min = Math.min(...cells) - 0.004, span = Math.max(...cells) + 0.004 - min;
   const spreadMv = (Math.max(...cells) - Math.min(...cells)) * 1000;
   const avg = (m: number) => cells.slice(m * per, m * per + per).reduce((a, b) => a + b, 0) / per;
   const balanced = spreadMv < 30;
-  const into = Math.max(0, (s.packV * s.packA) / 1000);
 
   return (
     <Screen title="Battery" lead={status(s)}>
-      <Figure value={fix(s.soc)} unit="%" side={distN(range(s), prefs)} sideLabel={`${distU(prefs)} of range`} />
+      <Figure value={fix(s.soc)} unit="%" side={fix(s.packV)} sideLabel="volts in the pack" />
       <Pack soc={s.soc} n={n} charging={charging} />
-
-      <Section title="Charging">
-        <Group>
-          <DataRow label="Status" value={charging ? 'Charging' : ch.status === 'plugged' ? (full(s) ? 'Complete' : 'Paused') : 'Unplugged'} />
-          {ch.status !== 'unplugged' ? <DataRow label="Connector" value={ch.locked ? 'Locked' : 'Released'} /> : null}
-          {ch.source ? <DataRow label="Type" value={ch.source === 'dc' ? 'DC' : 'AC'} unit={ch.source === 'dc' ? 'CCS' : 'Type 2'} /> : null}
-          {charging ? <DataRow label="Power" value={fix(ch.kw, 1)} unit="kW" /> : null}
-          {charging && ch.minutesToFull !== null ? <DataRow label="Full in" value={dur(ch.minutesToFull)} /> : null}
-          {ch.status !== 'unplugged' ? <DataRow label="Added this session" value={fix(ch.addedKwh, 1)} unit="kWh" /> : null}
-        </Group>
-      </Section>
-
-      {charging ? (
-        <Section title="This session" note={`The car keeps ${fix(Math.max(0, ch.kw - into), 1)} kW in the on-board charger and its own systems; the rest goes into the battery.`}>
-          <Group>
-            <PowerChart history={s.historyKw} max={ch.source === 'dc' ? 100 : 7} />
-            <DataRow label="Into the battery" value={fix(into, 1)} unit="kW" />
-            <DataRow label="Charging speed" value={distN((into * 1000) / s.consumption.everyday, prefs)} unit={`${distU(prefs)} per hour`} />
-          </Group>
-        </Section>
-      ) : null}
 
       <Section title="Range by driving style" note="Estimated from the energy in the battery and the average consumption of each style.">
         <Group>
@@ -115,14 +90,14 @@ export default function Battery() {
 
     </Screen>
   );
-}
+});
 
 /** The pack drawn as its twelve modules side by side, filling from the left to the charge. */
 function Pack({ soc, n, charging }: { soc: number; n: number; charging: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const a = useRef(new Animated.Value(reduceMotion ? soc : 0)).current;
   const [w, setW] = useState(0);
-  useEffect(() => { reduceMotion ? a.setValue(soc) : Animated.timing(a, { toValue: soc, duration: 1200, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }, [soc]);
+  useEffect(() => { reduceMotion ? a.setValue(soc) : Animated.timing(a, { toValue: soc, duration: 1000, delay: 150, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start(); }, [soc]);
   const gap = 3, cw = (w - gap * (n - 1)) / n;
   return (
     <View style={{ marginTop: space.s4 }} accessible accessibilityRole="progressbar" accessibilityLabel={charging ? 'Battery level, charging' : 'Battery level'} accessibilityValue={{ min: 0, max: 100, now: Math.round(soc) }}>
@@ -131,8 +106,8 @@ function Pack({ soc, n, charging }: { soc: number; n: number; charging: boolean 
           const from = (m / n) * 100, to = ((m + 1) / n) * 100;
           return (
             <View key={m} style={{ width: cw, borderRadius: 6, backgroundColor: c.fill2, overflow: 'hidden', justifyContent: 'flex-end' }}>
-              <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: c.fg,
-                width: a.interpolate({ inputRange: [from, to], outputRange: [0, cw], extrapolate: 'clamp' }) }} />
+              <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: cw, backgroundColor: c.fg,
+                transform: [{ translateX: a.interpolate({ inputRange: [from, to], outputRange: [-cw, 0], extrapolate: 'clamp' }) }] }} />
             </View>
           );
         })}

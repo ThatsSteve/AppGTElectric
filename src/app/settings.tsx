@@ -86,6 +86,7 @@ export default function Settings() {
                 <Segmented label="State of the car" value={use} onChange={v => { client.demoSetUse(v); setUse(v); }} options={[['driving', 'Driving'], ['charging', 'Charging'], ['plugged', 'Plugged'], ['parked', 'Parked']] as const} />
                 <Segmented label="Drive mode" value={s.drive.mode} onChange={v => client.demoSetMode(v)} options={[['dynamic', 'Dynamic'], ['normal', 'Normal'], ['efficiency', 'Efficiency']] as const} />
                 <Segmented label="Charger" value={s.charger.source ?? 'ac'} onChange={v => client.demoSetSource(v)} options={[['ac', 'Home, AC'], ['dc', 'Fast, DC']] as const} />
+                <Segmented label="Connector pin" value={client.demoPinError ? 'error' : 'car'} onChange={v => client.demoSetPinError(v === 'error')} options={[['car', 'As the car reports'], ['error', 'Error']] as const} />
                 <Segmented label="Climate" value={weather} onChange={v => { client.demoSetWeather(v); setWeather(v); }} options={[['cold', 'Heater'], ['cool', 'Both'], ['hot', 'A/C']] as const} />
                 <Segmented label="Time while standing" value={speed} onChange={v => { client.speed = v; setSpeed(v); }} options={[[1, 'Real'], [60, '60 times'], [600, '600 times']] as const} />
               </View>

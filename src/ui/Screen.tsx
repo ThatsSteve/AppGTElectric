@@ -27,7 +27,7 @@ export function Screen({ title, lead, children, scrollRef, head, barTitle }: Pro
     if (!focused) return;
     if (reduceMotion) { focus.setValue(1); return; }
     focus.setValue(0);
-    Animated.timing(focus, { toValue: 1, duration: 360, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(focus, { toValue: 1, duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
   }, [focused]);
   const barH = insets.top + size.topBar;
 
@@ -37,7 +37,7 @@ export function Screen({ title, lead, children, scrollRef, head, barTitle }: Pro
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}
         contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + space.s9 }}>
         <Animated.View style={{ width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin, opacity: focus,
-          transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+          transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
           {head ?? (
             <View style={{ marginBottom: space.s4 }}>
               <T v="title" accessibilityRole="header">{title}</T>
