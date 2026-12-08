@@ -7,7 +7,7 @@ import { climateLine, deg } from '../../ui/format';
 import { DataRow, Group, Roll, Section, Share, T } from '../../ui/kit';
 import { ClimatePlate } from '../../ui/cad';
 import { Stage } from '../../ui/parts';
-import { usePrefs } from '../../ui/prefs';
+import { OnPhoto, usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { size, space } from '../../ui/theme';
 import { TARGET_MAX, TARGET_MIN } from '../../vehicle/types';
@@ -19,12 +19,13 @@ export default liveWhileInView(function Climate() {
   const { width } = useWindowDimensions();
   const k = s.climate;
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  const W = Math.min(col - 2 * space.s1, 560);
+  const W = Math.min(col - 2 * space.s2, 640);
 
   return (
     <Screen title="Climate" lead={climateLine(s, prefs)}>
+      <OnPhoto>
       <Stage style={{ marginTop: space.s5 }}>
-        <View style={{ alignItems: 'center', paddingTop: space.s2 }}>
+        <View style={{ alignItems: 'center', paddingTop: space.s4 }}>
           <ClimatePlate width={W} temp={k.targetC} tempMin={TARGET_MIN} tempMax={TARGET_MAX} ac={k.ac} fanPct={k.ac ? k.acPowerPct : 0} tempWord={deg(k.targetC, prefs)} />
         </View>
         <View style={{ alignItems: 'center', marginTop: space.s4, marginBottom: space.s5 }}>
@@ -32,9 +33,10 @@ export default liveWhileInView(function Climate() {
           <T v="sub">Touch the knobs and the lever, as in the car</T>
         </View>
       </Stage>
+      </OnPhoto>
 
       <Section title="As set in the car"
-        note="The heater warms the cabin to the temperature on the knob. The A/C cools and dries the air at the power shown, also while the heater works, so the glass stays clear. The climate is set from the dashboard, and the car runs it while it is on.">
+        note="The heater warms the cabin to the temperature on the knob. The A/C cools and dries the air at the power shown, also while the heater works, so the glass stays clear. The climate is set from the dashboard or from here, and the car runs it while it is on.">
         <Group>
           <DataRow label="Heater" value={k.heater ? 'On' : 'Off'} />
           <DataRow label="A/C" value={k.ac ? 'On' : 'Off'} />

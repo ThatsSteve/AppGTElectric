@@ -43,6 +43,6 @@ for d, dirs, files in os.walk(DST):
 git('add', '-A')
 if subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=DST).returncode == 0:
     print('Nothing changed.'); sys.exit(0)
-git('commit', '-m', msg + '\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>')
+git('commit', '-m', msg + '\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>')
 git('push', '-u', 'origin', 'main')
 print('Published. GitHub Pages: https://thatssteve.github.io/AppGTElectric/')

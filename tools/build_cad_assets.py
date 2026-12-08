@@ -19,12 +19,16 @@ def holes(im):
     for i in range(1, n + 1):
         ys, xs = np.nonzero(lab == i)
         if xs.min() == 0 or ys.min() == 0 or xs.max() == a.shape[1] - 1 or ys.max() == a.shape[0] - 1: continue
+        # a seat is round: its area fills the circle of its own width (an engraved arc, which also lets the
+        # background through, fills a small part of it and is left out)
+        d = max(xs.max() - xs.min(), ys.max() - ys.min()) + 1
+        if len(xs) < 0.7 * np.pi * (d / 2) ** 2: continue
         out.append((len(xs), float(xs.mean()), float(ys.mean()), float((len(xs) / np.pi) ** 0.5)))
     return sorted(out, reverse=True)
 
 def save(im, name, q=90): im.save(os.path.join(dst, name + '.webp'), quality=q, method=6)
 
-for f in ('dark', 'light'):
+for f in ('bronze', 'gold'):
     for part in ('start-bezel', 'dna-bezel'):
         im = Image.open(os.path.join(src, f'{part}-{f}.png')).convert('RGBA')
         _, cx, cy, hr = holes(im)[0]

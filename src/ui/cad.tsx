@@ -1,12 +1,12 @@
 /* The car's own controls, as pictures of the real parts: each is a render of Totem's CAD part seen straight on, in
-   neutral satin aluminium, dark or light with the theme, so it belongs to the app's black, grey and white frame
-   (skin.ts, CAD). Each one is touched as in the car: the start button is pressed, a selector or a knob turns one
+   the metal of the car on show, as in its cabin (skin.ts, CAD). They stand on the plancia (plancia.tsx), the dark
+   dashboard the app carries on from the car. Each one is touched as in the car: the start button is pressed, a selector or a knob turns one
    step, the lever is flipped. In this demonstration they act on the simulated car (simulated.ts); the readings
    then move the picture, so what is shown is always what the car reports. Everything that moves is a transform or
    an opacity on the native thread. */
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleProp, View, ViewStyle } from 'react-native';
-import Svg, { Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import M from './cad.json';
 import { NATIVE, thud, tick } from './haptics';
 import { T, Toggle } from './kit';
@@ -14,6 +14,7 @@ import { usePrefs } from './prefs';
 import { CAD } from './skin';
 import { font, size, space } from './theme';
 import { useVehicle } from '../vehicle/VehicleProvider';
+import { useSkin } from './actions';
 
 /** A control under the finger: it gives a little when pressed and springs back; a light tap when the car takes
    the touch, a duller one when it does not (the start button with a cable in, the gear with the car off). */
@@ -52,19 +53,21 @@ const DNA_AT = [-33, 0, 33]; //    D N A as engraved on the bezel (measured on t
    engraved D N A the pointer turns to; "gear" is the same selector with R N D printed around it. */
 export function Selector<V extends string>({ control, value, stops, label, name, size: S }:
   { control: 'gear' | 'mode'; value: V; stops: readonly (readonly [V, string])[]; label: string; name: string; size: number }) {
-  const { c, scheme } = usePrefs();
+  const { c } = usePrefs(); const scheme = useSkin().finish;
   const { client } = useVehicle();
   const bezel = control === 'mode';
   const i = Math.max(0, stops.findIndex(x => x[0] === value));
   const at = bezel ? DNA_AT : GEAR_AT;
   // on the bezel the selector sits in the recess at the centre; alone it fills the space inside its letters
-  const knob = bezel ? S * 0.5 : S * 0.66, R = S / 2, rl = S * 0.44, fs = Math.round(S * 0.15);
+  const knob = bezel ? S * 0.5 : S * 0.56, R = S / 2, rl = S * 0.37, fs = Math.round(S * 0.14);
   return (
     <Touch label={`${label}, ${name}`} hint="Turns to the next position" act={() => (bezel ? client.turnMode() : client.turnGear())} style={{ alignItems: 'center', minWidth: size.hit }}>
       <View style={{ alignItems: 'center' }}>
-        <View style={{ width: S, height: bezel ? S : S * 0.84, overflow: 'hidden' }}>
+        <View style={{ width: S, height: S }}>
           {bezel ? <Image source={CAD.dnaBezel[scheme]} style={{ width: S, height: S }} accessibilityIgnoresInvertColors /> : (
             <Svg width={S} height={S}>
+              {/* a ring of the same diameter as the two bezels, so the three controls read as one set */}
+              <Circle cx={R} cy={R} r={R - 1} fill={c.fill2} stroke={c.sep} strokeWidth={1} />
               {stops.map(([k, letter], j) => (
                 <SvgText key={k} x={R + Math.sin((at[j] * Math.PI) / 180) * rl} y={R - Math.cos((at[j] * Math.PI) / 180) * rl + fs * 0.36}
                   fontFamily={font.display} fontSize={fs} fill={j === i ? c.fg : c.fg3} textAnchor="middle">{letter}</SvgText>
@@ -84,7 +87,7 @@ export function Selector<V extends string>({ control, value, stops, label, name,
 /** The start button in its bezel: the flame dark when the car is off, lit in the button's own red when it is on.
    Pressed, it switches the car on or off. */
 export function StartLamp({ on, size: S = 76 }: { on: boolean; size?: number }) {
-  const { reduceMotion, scheme } = usePrefs();
+  const { reduceMotion } = usePrefs(); const scheme = useSkin().finish;
   const { client } = useVehicle();
   const k = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
@@ -92,14 +95,15 @@ export function StartLamp({ on, size: S = 76 }: { on: boolean; size?: number }) 
   }, [on, reduceMotion]);
   const b = (S * M['start-button'].mm) / M['start-bezel'].mm, at = { position: 'absolute' as const, left: (S - b) / 2, top: (S - b) / 2, width: b, height: b };
   return (
-    <Touch label={on ? 'Start button. Car is on' : 'Start button. Car is off'} hint={on ? 'Switches the car off' : 'Switches the car on'} act={() => client.pressStart()}>
-      <View style={{ alignItems: 'flex-end' }}>
+    <Touch label={on ? 'Start button. Car is on' : 'Start button. Car is off'} hint={on ? 'Switches the car off' : 'Switches the car on'} act={() => client.pressStart()} style={{ alignItems: 'center', minWidth: size.hit }}>
+      <View style={{ alignItems: 'center' }}>
         <View style={{ width: S, height: S }}>
           <Image source={CAD.startBezel[scheme]} style={{ width: S, height: S }} accessibilityIgnoresInvertColors />
           <Image source={CAD.startButton.off} style={at} accessibilityIgnoresInvertColors />
           <Animated.Image source={CAD.startButton.on} style={[at, { opacity: k }]} accessibilityIgnoresInvertColors />
         </View>
-        <T v="sub" tone="fg" style={{ marginTop: space.s1 }}>{on ? 'Car is on' : 'Car is off'}</T>
+        <T v="caption">Start</T>
+        <T v="sub" tone="fg">{on ? 'Car is on' : 'Car is off'}</T>
       </View>
     </Touch>
   );
@@ -114,7 +118,7 @@ const FAN_TO = 90; //                    the four marks engraved round the fan k
    A/C lever flips. The lever beside it is the rear demister, which the car does not report: at rest and faded. */
 export function ClimatePlate({ width: W, temp, tempMin, tempMax, ac, fanPct, tempWord }:
   { width: number; temp: number; tempMin: number; tempMax: number; ac: boolean; fanPct: number; tempWord: string }) {
-  const { scheme } = usePrefs();
+  const scheme = useSkin().finish;
   const { client } = useVehicle();
   const H = (W * P.mm[1]) / P.mm[0], mm = W / P.mm[0];
   const knob = M['knob-temp'].mm * mm, lever = Math.max(M.lever.mm * mm, size.hit);

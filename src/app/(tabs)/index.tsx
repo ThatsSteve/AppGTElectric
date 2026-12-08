@@ -8,7 +8,7 @@ import { Animated, Easing, Image, Pressable, View, useWindowDimensions } from 'r
 import { router } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useSkin } from '../../ui/actions';
-import { Dial, GEAR_NAME, GEAR_STOPS, MODE_STOPS, Selector, StartLamp } from '../../ui/drive';
+import { Plancia } from '../../ui/plancia';
 import { climateLine, driving, fix, full, modeName, speedN, speedU, status, welcome } from '../../ui/format';
 import { NATIVE, tick } from '../../ui/haptics';
 import { T } from '../../ui/kit';
@@ -30,7 +30,7 @@ export default liveWhileInView(function Overview() {
   return (
     <Screen title="Overview" barTitle={s.car.name} head={<Head name={s.car.name} line={welcome(s)} />}>
       <Opening width={col + 2 * space.margin}>
-        <Figure value={fix(s.soc)} unit="%" aside={<StartLamp on={s.on} />} countUp />
+        <Figure value={fix(s.soc)} unit="%" countUp />
       </Opening>
       <T v="sub" tone="fg" style={{ marginTop: space.s3 }}>{status(s)}</T>
 
@@ -47,25 +47,14 @@ export default liveWhileInView(function Overview() {
   );
 });
 
-/** The car's instruments in one block; the dial opens Drive, the selectors turn as in the car: the dial with speed and current on the left, the gear and
-   the drive mode selectors stacked on the right, as on the car the selectors sit beside the gauges. */
+/** The plancia rises in once, after the photograph. */
 function Instruments({ s, col }: { s: VehicleState; col: number }) {
-  const { c, prefs, reduceMotion } = usePrefs();
+  const { reduceMotion } = usePrefs();
   const enter = useEnter(0, reduceMotion);
-  const pad = space.s3, inner = col - 2 * pad;
-  const sel = Math.min(72, Math.round(inner * 0.24)), dial = Math.min(260, inner - sel - space.s3);
+  const inner = col - 2 * space.s3;
   return (
-    <Animated.View style={{ marginTop: space.s4, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-      <View style={{ borderRadius: radius.group, padding: pad, backgroundColor: c.group, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Drive" accessibilityHint="Opens Drive" onPress={() => { tick(); router.navigate('/drive'); }}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-          <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
-        </Pressable>
-        <View style={{ gap: space.s2, alignItems: 'center' }}>
-          <Selector control="gear" value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
-          <Selector control="mode" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={s.drive.mode === 'efficiency' ? 'Efficiency' : modeName(s)} size={sel} />
-        </View>
-      </View>
+    <Animated.View style={{ marginTop: space.s3, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+      <Plancia s={s} width={col} dial={Math.min(248, Math.round(inner * 0.56))} control={Math.min(88, Math.round(inner * 0.24))} openDrive />
     </Animated.View>
   );
 }
@@ -91,15 +80,15 @@ function Head({ name, line }: { name: string; line: string }) {
       Animated.timing(a, { toValue: 1, duration: 480, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
     });
   }, [name]);
-  const logoW = size.gteLogo;
+  const logoW = Math.round(size.gteLogo * 0.85);
   return (
     <View>
-      <Animated.View style={{ opacity: a }}>
-        <T v="name" accessibilityRole="header">{shown}</T>
-        <T v="lead" style={{ marginTop: 2 }}>{line}</T>
-      </Animated.View>
-      <Image source={LOGO_GTE} accessible accessibilityLabel="GT Electric" resizeMode="contain"
-        style={{ width: logoW, height: logoW / LOGO_GTE_RATIO, marginTop: space.s3, tintColor: c.fg }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Animated.View style={{ opacity: a, flexShrink: 1 }}><T v="name" accessibilityRole="header">{shown}</T></Animated.View>
+        <Image source={LOGO_GTE} accessible accessibilityLabel="GT Electric" resizeMode="contain"
+          style={{ width: logoW, height: logoW / LOGO_GTE_RATIO, tintColor: c.fg }} />
+      </View>
+      <Animated.View style={{ opacity: a }}><T v="lead" style={{ marginTop: 2 }}>{line}</T></Animated.View>
     </View>
   );
 }
@@ -112,7 +101,7 @@ function Opening({ width: P, children }: { width: number; children: ReactNode })
   const skin = useSkin();
   const { c, reduceMotion } = usePrefs();
   const { width: W } = useWindowDimensions();
-  const h = Math.round((P * 3) / 4), under = space.s7; // the figures reach this far below the photograph
+  const h = Math.round(P * 0.625), under = space.s7; // the figures reach this far below the photograph
   const wide = W > P + 1;
   const open = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   const [prev, setPrev] = useState<any>(null);

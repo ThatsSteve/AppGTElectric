@@ -4,7 +4,8 @@
    voltage, then speed, battery power and pack voltage. Below, the drive mode with the power and regeneration it
    allows and the last half minute of current. */
 import { useWindowDimensions, View } from 'react-native';
-import { CurrentChart, Dial, GEAR_NAME, GEAR_STOPS, MODE_STOPS, Selector } from '../../ui/drive';
+import { CurrentChart, GEAR_NAME } from '../../ui/drive';
+import { Plancia } from '../../ui/plancia';
 import { current, driving, fix, isolation, modeName, speedN, speedU } from '../../ui/format';
 import { DataRow, Group, Section, Share } from '../../ui/kit';
 import { Stage } from '../../ui/parts';
@@ -19,22 +20,16 @@ export default liveWhileInView(function Drive() {
   const { prefs } = usePrefs();
   const { width } = useWindowDimensions();
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  const dial = Math.min(320, col - 2 * space.s3), sel = Math.min(120, Math.round(col * 0.32));
+  const dial = Math.min(320, Math.round(col * 0.84)), ctrl = Math.min(104, Math.round(col * 0.28));
   const lead = !s.on ? 'Switched off, in neutral' : s.gear === 'N' ? 'Switched on, in neutral' : s.gear === 'R' ? 'Switched on, in reverse' : `On the road in ${modeName(s)} mode`;
   const iso = isolation(s);
   const efficiency = s.drive.mode === 'efficiency';
 
   return (
     <Screen title="Drive" lead={lead}>
-      <Stage style={{ marginTop: space.s5 }}>
-        <View style={{ paddingTop: space.s5, paddingHorizontal: space.s3, paddingBottom: space.s5 }}>
-          <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginTop: space.s4 }}>
-            <Selector control="gear" value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
-            <Selector control="mode" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={efficiency ? 'Efficiency' : modeName(s)} size={sel} />
-          </View>
-        </View>
-      </Stage>
+      <View style={{ marginTop: space.s5 }}>
+        <Plancia s={s} width={col} dial={dial} control={ctrl} />
+      </View>
 
       <Section title="Live readings">
         <Group>

@@ -1,8 +1,8 @@
 """Totem GT Electric owner app: the car's own controls rendered from Totem's CAD parts (app/cad/comandi/*.step).
 
 The STEP files are meshed with gmsh (app/cad/convert.py -> STL), then rendered here in Cycles, straight on
-(orthographic), under a soft studio light, in neutral satin aluminium: a dark set for the dark theme and a light
-set for the light theme, so the parts belong to the black, grey and white frame of the app.
+(orthographic), under a soft studio light. The parts that are touched (knobs, selector, levers, bezels) take the
+metal of each car, as in its cabin; the climate plate is dark satin, as the dashboard that carries it.
 No generative AI: every picture is the geometry of the part.
 
 Every picture is rendered at the same scale (PX_PER_MM), so the app can lay a knob or a lever on its plate by
@@ -33,7 +33,7 @@ import blender_controls as bc  # helpers and the finishes; 'none' renders nothin
 os.makedirs(OUT, exist_ok=True)
 PX_PER_MM = 7.0
 # linear base colours of satin aluminium: (parts that are touched, the plate under them)
-TONE = {'dark': ((0.36, 0.36, 0.355), (0.045, 0.045, 0.045)), 'light': ((0.80, 0.80, 0.79), (0.50, 0.50, 0.495))}
+PLATE = (0.07, 0.07, 0.068)  # dark satin of the dashboard
 
 def load(name, front, up, pca=False, flip=False, spin=0):
     """Import an STL and turn it so its front looks at the camera (+Z) and its top is +Y, centred on the origin."""
@@ -78,12 +78,12 @@ def one(name, out, mat, front, up, margin=1.5, on_axis=False, **kw):
     if on_axis: w = h = max(w, h)
     shot(out, w, h); return o, (w, h)
 
-FIN = ['dark'] if WHAT == 'test' else list(TONE)
+FIN = ['bronze'] if WHAT == 'test' else list(bc.FINISH)
 info = {'px_per_mm': PX_PER_MM}
 for f in FIN:
-    satin = lambda: bc.metal('m', TONE[f][0], 0.42)
-    brushed = lambda: bc.metal('mb', TONE[f][0], 0.4, 0.45, radial=True)
-    dark = lambda: bc.metal('md', TONE[f][1], 0.5)
+    satin = lambda: bc.metal('m', bc.FINISH[f], 0.36)
+    brushed = lambda: bc.metal('mb', bc.FINISH[f], 0.32, 0.5, radial=True)
+    dark = lambda: bc.metal('md', PLATE, 0.45)
     _, info['start-bezel'] = one('m302005043-mostrina-unica-start-sosp-ant', f'start-bezel-{f}', satin, (0, -1, 0), (0, 0, 1))
     _, info['dna-bezel'] = one('m302005044-mostrina-unica-dna-sosp-post', f'dna-bezel-{f}', satin, (0, -1, 0), (0, 0, 1))
     _, info['manettino'] = one('m302005020-tasto-manettino-dna', f'manettino-{f}', brushed, (1, 0, 0), (0, 0, 1), on_axis=True)
