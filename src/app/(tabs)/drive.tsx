@@ -31,7 +31,7 @@ export default liveWhileInView(function Drive() {
           <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginTop: space.s4 }}>
             <Selector value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
-            <Selector value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={efficiency ? 'Efficiency' : modeName(s)} size={sel} />
+            <Selector bezel="dna" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={efficiency ? 'Efficiency' : modeName(s)} size={sel} />
           </View>
         </View>
       </Stage>

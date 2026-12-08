@@ -77,91 +77,12 @@ export function Dial({ s, size: D, speed, speedUnit }: { s: VehicleState; size: 
   );
 }
 
-/* ---------- the rotary selectors ---------- */
-const STOPS = [-50, 0, 50];
-/** A rotary selector seen from the front, like the manettino on the steering wheel: three positions printed around
-   it, a pointer that turns to the engaged one with a spring. It shows what is set in the car. */
-export function Selector<V extends string>({ value, stops, label, name, size: S }:
-  { value: V; stops: readonly (readonly [V, string])[]; label: string; name: string; size: number }) {
-  const { c, reduceMotion } = usePrefs();
-  const i = Math.max(0, stops.findIndex(x => x[0] === value));
-  const a = useRef(new Animated.Value(STOPS[i])).current;
-  useEffect(() => {
-    if (reduceMotion) { a.setValue(STOPS[i]); return; }
-    Animated.spring(a, { toValue: STOPS[i], useNativeDriver: NATIVE, damping: 14, stiffness: 180, mass: 0.9 }).start();
-  }, [i, reduceMotion]);
-  const R = S / 2, rk = S * 0.27, rl = S * 0.43;
-  const knurl = Array.from({ length: 36 }, (_, k) => {
-    const [x0, y0] = polar(R, rk, k * 10), [x1, y1] = polar(R, rk + S * 0.03, k * 10);
-    return <Line key={k} x1={x0} y1={y0} x2={x1} y2={y1} stroke={c.fg3} strokeWidth={1} />;
-  });
-  return (
-    <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`${label}, ${name}`}>
-      <View style={{ width: S, height: S * 0.86 }}>
-        <Svg width={S} height={S} style={{ position: 'absolute', top: 0, left: 0 }}>
-          {knurl}
-          <Circle cx={R} cy={R} r={rk} fill={c.fill2} stroke={c.fg3} strokeWidth={1} />
-          {stops.map(([k, letter], j) => {
-            const [x, y] = polar(R, rl, STOPS[j]);
-            return (
-              <G key={k}>
-                <Circle cx={polar(R, rk + S * 0.075, STOPS[j])[0]} cy={polar(R, rk + S * 0.075, STOPS[j])[1]} r={1.6} fill={j === i ? c.fg : c.fg3} />
-                <SvgLetter x={x} y={y} on={j === i} size={Math.round(S * 0.15)}>{letter}</SvgLetter>
-              </G>
-            );
-          })}
-        </Svg>
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: S, height: S,
-          transform: [{ rotate: a.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }] }}>
-          <Svg width={S} height={S}>
-            <Line x1={R} y1={R} x2={R} y2={R - rk * 0.78} stroke={c.fg} strokeWidth={3} strokeLinecap="round" />
-            <Circle cx={R} cy={R} r={3} fill={c.fg} />
-          </Svg>
-        </Animated.View>
-      </View>
-      <T v="caption">{label}</T>
-      <T v="sub" tone="fg">{name}</T>
-    </View>
-  );
-}
-function SvgLetter({ x, y, on, size, children }: { x: number; y: number; on: boolean; size: number; children: string }) {
-  const { c } = usePrefs();
-  return <SvgText x={x} y={y + size * 0.36} fontFamily={font.display} fontSize={size} fill={on ? c.fg : c.fg3} textAnchor="middle">{children}</SvgText>;
-}
+/* The rotary selectors and the start button are pictures of the real parts: see cad.tsx. */
+export { Selector, StartLamp } from './cad';
 
 export const GEAR_STOPS = [['R', 'R'], ['N', 'N'], ['D', 'D']] as const satisfies readonly (readonly [Gear, string])[];
 export const GEAR_NAME: Record<Gear, string> = { R: 'Reverse', N: 'Neutral', D: 'Drive' };
 export const MODE_STOPS = [['dynamic', 'D'], ['normal', 'N'], ['efficiency', 'A']] as const satisfies readonly (readonly [DriveMode, string])[];
-
-/* ---------- the start button ---------- */
-/** The start button as a lamp: lit and filled when the car is on, an empty ring when it is off. It shows the state;
-   the car is switched on and off at the car. */
-export function StartLamp({ on }: { on: boolean }) {
-  const { c, reduceMotion } = usePrefs();
-  const k = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    reduceMotion ? k.setValue(on ? 1 : 0) : Animated.timing(k, { toValue: on ? 1 : 0, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
-  }, [on, reduceMotion]);
-  const S = 56;
-  const glyph = (color: string) => (
-    <Svg width={S} height={S} viewBox="0 0 56 56">
-      <Path d="M21.5 20.6a10 10 0 1 0 13 0" stroke={color} strokeWidth={1.8} fill="none" strokeLinecap="round" />
-      <Line x1={28} y1={16} x2={28} y2={28} stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    </Svg>
-  );
-  return (
-    <View style={{ alignItems: 'flex-end' }} accessible accessibilityLabel={on ? 'Car is on' : 'Car is off'}>
-      <View style={{ width: S, height: S, borderRadius: S / 2, borderWidth: 1.5, borderColor: c.fg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute' }}>{glyph(c.fg)}</View>
-        <Animated.View style={{ position: 'absolute', top: 0, left: 0, width: S - 3, height: S - 3, borderRadius: S / 2, backgroundColor: c.fg, alignItems: 'center', justifyContent: 'center',
-          opacity: k, transform: [{ scale: k.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-          {glyph(c.bg)}
-        </Animated.View>
-      </View>
-      <T v="sub" tone="fg" style={{ marginTop: space.s1 }}>{on ? 'Car is on' : 'Car is off'}</T>
-    </View>
-  );
-}
 
 /* ---------- the last half minute of current ---------- */
 /** Power drawn above the line, regeneration below it. The scale follows the readings in steps of 100 A and is

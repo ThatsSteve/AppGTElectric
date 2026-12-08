@@ -53,7 +53,7 @@ function Instruments({ s, col }: { s: VehicleState; col: number }) {
   const { c, prefs, reduceMotion } = usePrefs();
   const enter = useEnter(0, reduceMotion);
   const pad = space.s3, inner = col - 2 * pad;
-  const sel = Math.min(80, Math.round(inner * 0.26)), dial = Math.min(260, inner - sel - space.s3);
+  const sel = Math.min(72, Math.round(inner * 0.24)), dial = Math.min(260, inner - sel - space.s3);
   return (
     <Animated.View style={{ marginTop: space.s4, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Drive. ${s.on ? 'Car on' : 'Car off'}, gear ${GEAR_NAME[s.gear]}, ${modeName(s)} mode`} accessibilityHint="Opens Drive"
@@ -63,7 +63,7 @@ function Instruments({ s, col }: { s: VehicleState; col: number }) {
         <Dial s={s} size={dial} speed={speedN(s.speedKmh, prefs)} speedUnit={speedU(prefs)} />
         <View style={{ gap: space.s2, alignItems: 'center' }}>
           <Selector value={s.gear} stops={GEAR_STOPS} label="Gear" name={GEAR_NAME[s.gear]} size={sel} />
-          <Selector value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={s.drive.mode === 'efficiency' ? 'Efficiency' : modeName(s)} size={sel} />
+          <Selector bezel="dna" value={s.drive.mode} stops={MODE_STOPS} label="Mode" name={s.drive.mode === 'efficiency' ? 'Efficiency' : modeName(s)} size={sel} />
         </View>
       </Pressable>
     </Animated.View>

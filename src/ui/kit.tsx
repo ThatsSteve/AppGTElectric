@@ -209,7 +209,7 @@ const toggleRange = (() => {
   return { inR, out };
 })();
 
-export function Toggle({ on, size: H = size.toggleH }: { on: boolean; size?: number }) {
+export function Toggle({ on, size: H = size.toggleH, sheet }: { on: boolean; size?: number; sheet?: any }) {
   const { reduceMotion } = usePrefs();
   const finish = skinOf(useVehicle().state.car.id).finish;
   const p = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -230,7 +230,7 @@ export function Toggle({ on, size: H = size.toggleH }: { on: boolean; size?: num
     <Animated.View style={{ width: H, height: H, overflow: 'hidden' }} pointerEvents="none">
       <Animated.View style={{ width: H * TOGGLE_FRAMES, height: H,
         transform: [{ translateX: p.interpolate({ inputRange: toggleRange.inR, outputRange: toggleRange.out.map(f => f * H) }) }] }}>
-        <Image source={CONTROL.toggle[finish]} style={{ width: H * TOGGLE_FRAMES, height: H }} resizeMode="stretch" accessibilityIgnoresInvertColors />
+        <Image source={sheet ?? CONTROL.toggle[finish]} style={{ width: H * TOGGLE_FRAMES, height: H }} resizeMode="stretch" accessibilityIgnoresInvertColors />
       </Animated.View>
     </Animated.View>
   );
