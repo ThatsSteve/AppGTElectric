@@ -1,5 +1,6 @@
 /* The contract between the app and the car. The app reads the car and commands two things only (owner, 9 December
-   2026): the climate, and the power and regeneration of the Dynamic and Normal modes. Everything else is read only.
+   2026): the climate, and the power and regeneration of the three drive modes (Advanced Efficiency too since round
+   15, with a lower ceiling of power: to confirm with Revive). Everything else is read only.
    The screens read only VehicleState. To connect the real car, write a gateway client that implements
    VehicleClient; nothing else in the app changes.
    Every field is a signal the car's gateway gives (list agreed with the owner on 7 December 2026, from Revive's
@@ -10,8 +11,7 @@
 export type Gear = 'R' | 'N' | 'D';
 /** State of the pin that holds the charging connector in the socket. */
 export type Pin = 'locked' | 'unlocked' | 'error';
-/** Drive modes, chosen in the car. In Dynamic and Normal the owner sets power and regeneration from the app;
-   Advanced Efficiency is managed by the car. */
+/** Drive modes, chosen in the car. For each the owner sets power and regeneration from the app. */
 export type DriveMode = 'dynamic' | 'normal' | 'efficiency';
 export type PlugState = 'unplugged' | 'plugged' | 'charging';
 export type ChargeSource = 'ac' | 'dc';
@@ -30,7 +30,7 @@ export interface VehicleState {
     /** Current the mode in use lets the motor draw, A, and recover when slowing, A. */
     powerA: number;
     regenA: number;
-    /** What each mode is set to. Dynamic and Normal are set from the app. */
+    /** What each mode is set to, from the app. */
     limits: Record<DriveMode, Limits>;
   };
   /** The 400 V stop button of the car: on while the high voltage is on. Read only. */
@@ -108,8 +108,8 @@ export interface VehicleClient {
   setHeat(level: Heat): void;
   setAc(on: boolean): void;
   setAcPower(pct: number): void;
-  /** Power (POWER_MIN_A to POWER_MAX_A) and regeneration (0 to REGEN_MAX_A) of Dynamic or Normal. */
-  setLimits(mode: 'dynamic' | 'normal', limits: Partial<Limits>): void;
+  /** Power (POWER_MIN_A to POWER_CAP_A of the mode) and regeneration (0 to REGEN_MAX_A) of a drive mode. */
+  setLimits(mode: DriveMode, limits: Partial<Limits>): void;
 }
 
 export type Heat = 0 | 1 | 2;
@@ -119,6 +119,9 @@ export const MODE_NAME: Record<DriveMode, string> = { dynamic: 'Dynamic', normal
 export const POWER_MIN_A = 300;
 export const POWER_MAX_A = 1200;
 export const REGEN_MAX_A = 200;
+/** The most each mode may be set to draw, A. Advanced Efficiency stops lower (owner, 9 December 2026, round 15:
+   "a little lower"); 800 A is assumed, to confirm with Totem and Revive. */
+export const POWER_CAP_A: Record<DriveMode, number> = { dynamic: POWER_MAX_A, normal: POWER_MAX_A, efficiency: 800 };
 /** Air of the A/C (owner, 9 December 2026): 16° at full power; 25° at no power, from the owner's sketch. */
 export const AC_WARM_C = 25;
 export const AC_COLD_C = 16;

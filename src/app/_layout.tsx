@@ -19,6 +19,7 @@ function Shell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal', animation: 'fade_from_bottom', animationDuration: 220, contentStyle: { backgroundColor: c.bg } }} />
+          <Stack.Screen name="readings" options={{ presentation: 'modal', animation: 'fade_from_bottom', animationDuration: 220, contentStyle: { backgroundColor: c.bg } }} />
           <Stack.Screen name="modes" options={{ presentation: 'modal', animation: 'fade_from_bottom', animationDuration: 220, contentStyle: { backgroundColor: c.bg } }} />
           <Stack.Screen name="build" options={{ presentation: 'modal', animation: 'fade_from_bottom', animationDuration: 220, contentStyle: { backgroundColor: c.bg } }} />
         </Stack>

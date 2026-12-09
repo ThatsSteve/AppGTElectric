@@ -1,7 +1,8 @@
 /* Check of the rendered instruments, to run in the page (browser console, or the preview's script tool) on each
    screen and phone format. It returns the list of faults; an empty list means:
-   - no numeral of a dial touches another numeral, a mark of the scale, the band of fine lines or the figure;
-   - every numeral, the figure and its unit are inside their dial, and every dial is inside the screen;
+   - no numeral of a dial touches another numeral, a mark of the scale, the disc of fine lines or the figure;
+   - every numeral, the figure and its unit are inside their dial, the figure inside its window in the lines, and
+     every dial is inside the screen;
    - nothing of the page's keys lies under the battery or the tab bar when the page is at rest. */
 (() => {
   const out = [];
@@ -13,7 +14,9 @@
     if (!dial.checkVisibility() || box.width === 0 || box.right <= 0 || box.left >= innerWidth) return; // only the screen in view
     if (box.left < 0 || box.right > innerWidth) out.push(`dial ${d}: wider than the screen`);
     const nums = [...dial.querySelectorAll('[data-testid="dial-num"]')].map(e => ({ t: e.textContent, r: tight(e) }));
-    const fig = dial.querySelector('[data-testid="dial-fig"]'), fr = fig && tight(fig);
+    const fig = dial.querySelector('[data-testid="dial-fig"]'), fr = fig && (fig.children.length ? fig.getBoundingClientRect() : tight(fig)); // a counter is measured by its box: its outgoing digits are clipped
+    const win = dial.querySelector('[data-testid="dial-win"]'), wr = win && win.getBoundingClientRect();
+    if (fr && wr && (fr.left < wr.left - 0.5 || fr.right > wr.right + 0.5)) out.push(`dial ${d}: the figure is wider than its window`);
     const cx = box.left + box.width / 2, cy = box.top + box.width / 2, band = box.width * 0.305 + 1;
     nums.forEach((a, i) => {
       const near = Math.hypot(Math.max(a.r.left - cx, 0, cx - a.r.right), Math.max(a.r.top - cy, 0, cy - a.r.bottom));

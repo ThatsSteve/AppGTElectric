@@ -12,6 +12,11 @@ export function deg(c: number, p: Prefs) {
   const h = Math.round(c * 2) / 2;
   return `${fix(h, h % 1 ? 1 : 0)}°`;
 }
+/** A set temperature, always with its half degree written (20.0°, 20.5°), so the figure keeps its width and its size. */
+export function deg1(c: number, p: Prefs) {
+  if (p.deg === 'F') return `${fix((c * 9) / 5 + 32)}°`;
+  return `${fix(Math.round(c * 2) / 2, 1)}°`;
+}
 export function dur(m: number) {
   m = Math.round(m); const h = Math.floor(m / 60), r = m % 60;
   return h ? `${h} h ${r} min` : `${r} min`;

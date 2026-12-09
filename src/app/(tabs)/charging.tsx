@@ -1,17 +1,19 @@
 /* Battery, with its charging (owner, 9 December 2026). First, in the foreground, the lock of the charging plug,
    Locked, Unlocked or Error, beside the car's charging socket drawn in the same state (empty, plugged, charging,
-   error), with the advice that belongs to it: Stop on the charger before removing the plug, and neutral before
-   charging while the car is in gear. Then each reading on a tile with its own sign: the two chargers and the
-   400 V stop button with a lamp, temperature, voltage and the spread of the cells. The battery stays at the foot,
-   where it is in Drive. Then the session and the cells on request, the yearly balancing, the stations in
-   Electromaps. Read only: charging is started and stopped at the car and the charger.
+   error), with the one piece of advice that applies now: the pin's error, neutral before charging, Stop on the
+   charger before removing the plug. Under it, quietly, the reminder of the yearly balancing. Then each reading on
+   a tile with its own sign: the two chargers and the 400 V stop button with a lamp, temperature, voltage and the
+   spread of the cells. Then the cells and modules, open; the session while the car charges; the stations in
+   Electromaps. The battery stays at the foot, where it is in Drive. Nothing changes size when a state changes
+   (round 15): the lock's panel and the tiles keep their height, so the page never jumps. Read only: charging is
+   started and stopped at the car and the charger.
    Test only: in the demonstration (the simulated car) touching the lock or a tile shows its other states, through
    the simulated car's demo methods; on the real car nothing here is pressable (app/README.md, Test). */
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { PowerChart } from '../../ui/Chart';
-import { BatteryBar, Disclosure, GEAR_NAME, Notice } from '../../ui/controls';
-import { deg, dur, fix, pinWord, status } from '../../ui/format';
+import { BatteryBar, Disclosure, Notice } from '../../ui/controls';
+import { deg, dur, fix } from '../../ui/format';
 import { HOT } from '../../ui/gauges';
 import { Bolt, Cells, ChargePort, Lamp, StopButton, Thermo } from '../../ui/glyphs';
 import { Enter } from '../../ui/parts';
@@ -32,12 +34,12 @@ function Tile({ label, value, sign, wide, notice, i, onPress, din }: { label: st
   return (
     <Enter index={i} style={{ flexGrow: 1, flexBasis: wide ? '100%' : '40%' }}>
       <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} accessibilityRole={onPress ? 'button' : undefined} accessibilityHint={onPress ? 'Test: shows another state' : undefined}
-        style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? c.groupHi : c.group, borderRadius: radius.group, paddingTop: space.s4, paddingBottom: notice ? 0 : space.s4 })} accessible={!notice} accessibilityLabel={`${label}, ${value}`}>
+        style={({ pressed }) => ({ flex: 1, minHeight: 132, backgroundColor: pressed ? c.groupHi : c.group, borderRadius: radius.group, paddingTop: space.s4, paddingBottom: notice ? 0 : space.s4 })} accessible={!notice} accessibilityLabel={`${label}, ${value}`}>
         <View style={wide ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.margin, gap: space.s3 }
           : { paddingHorizontal: space.margin, gap: space.s3 }}>
           {wide ? null : <View style={{ height: 30, justifyContent: 'center' }}>{sign}</View>}
           <View style={{ flexShrink: 1 }}>
-            <T v="value" style={din ? { fontFamily: font.din, fontSize: 24 } : undefined}>{value}</T>
+            <T v="value" lines={1} style={din ? { fontFamily: font.din, fontSize: 26, lineHeight: 30 } : { lineHeight: 30 }}>{value}</T>
             <T v="sub" style={{ marginTop: 2 }}>{label}</T>
           </View>
           {wide ? sign : null}
@@ -61,7 +63,12 @@ export default liveWhileInView(function Charging() {
   const avg = (m: number) => cells.slice(m * per, m * per + per).reduce((a, b) => a + b, 0) / per;
   const lock = plugged ? s.charger.pin : 'unlocked';
   const lockWord = ({ locked: 'Locked', unlocked: 'Unlocked', error: 'Error' } as const)[lock];
-  const plugWord = charging ? `Charging on ${ch.source === 'dc' ? 'CCS' : 'single phase'}` : plugged ? 'Plugged in' : 'Unplugged';
+  const plugWord = charging ? `Charging at ${fix(ch.kw, 1)} kW` : plugged ? 'Plugged in' : 'Unplugged';
+  /* the one piece of advice that applies now; with nothing to do, the standing one, quietly */
+  const advice: [string, boolean] = lock === 'error' ? ['The pin holding the plug reports an error. Unplug and plug in again to charge.', true]
+    : s.on && s.gear !== 'N' ? ['Before charging, put the car in neutral.', true]
+    : plugged ? ['Press Stop on the charger before removing the plug: a motor holds it until it unlocks.', lock === 'unlocked' || charging]
+    : ['Before charging, put the car in neutral.', false];
   /* test only: unplugged, plugged in, charging, pin error, then unplugged again */
   const cyclePlug = () => {
     if (!sim) return;
@@ -75,24 +82,21 @@ export default liveWhileInView(function Charging() {
     <Screen title="Battery" dock={<BatteryBar soc={s.soc} charging={charging} />}>
       <Enter index={0}>
         <Pressable disabled={!sim} onPress={() => { tick(); cyclePlug(); }} accessibilityRole={sim ? 'button' : undefined}
-          accessibilityLabel={`Charger lock, ${lockWord}. ${plugWord}`} accessibilityHint={sim ? 'Test: shows the next state' : undefined}
-          style={{ backgroundColor: c.group, borderRadius: radius.group, padding: space.s5, gap: space.s3, borderWidth: lock === 'error' ? 1.5 : 0, borderColor: HOT }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s5 }}>
+          accessibilityLabel={`Charger lock, ${lockWord}. ${plugWord}. ${advice[0]}`} accessibilityHint={sim ? 'Test: shows the next state' : undefined}
+          style={{ backgroundColor: c.group, borderRadius: radius.group, paddingTop: space.s5, paddingHorizontal: space.s2, borderWidth: 1.5, borderColor: lock === 'error' ? HOT : 'transparent' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s5, paddingHorizontal: space.s3 }}>
             <ChargePort state={lock === 'error' ? 'error' : charging ? 'charging' : plugged ? 'plugged' : 'unplugged'} />
             <View style={{ flex: 1 }}>
               <T v="sub">Charger lock</T>
-              <T v="name" style={{ fontSize: 34, lineHeight: 40, color: lock === 'error' ? HOT : undefined }}>{lockWord}</T>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', marginTop: 2 }}>
-                <T v="sub" tone="fg">{plugWord}</T>
-                {charging ? <T v="sub" tone="fg" style={{ fontFamily: font.din }}>{`  ${fix(ch.kw, 1)} kW`}</T> : null}
-              </View>
+              <T v="name" lines={1} style={{ fontSize: 36, lineHeight: 42, color: lock === 'error' ? HOT : undefined }}>{lockWord}</T>
+              <T v="sub" tone="fg" lines={1} style={{ marginTop: 2 }}>{plugWord}</T>
             </View>
           </View>
-          {lock === 'error' ? <Notice now text="The pin that holds the plug reports an error. Charging waits until it locks: unplug and plug in again." /> : null}
-          {plugged ? <Notice now={lock === 'unlocked'} text="Press Stop on the charger before removing the plug. A motor holds the plug in place and releases it once unlocked." /> : null}
-          {s.on && s.gear !== 'N' ? <Notice now text="Before charging, put the car in neutral." /> : null}
+          <View style={{ height: 76, justifyContent: 'center', marginTop: space.s2 }}><Notice now={advice[1]} text={advice[0]} /></View>
         </Pressable>
       </Enter>
+
+      <T v="foot" style={{ marginHorizontal: space.margin, marginTop: space.s3, marginBottom: space.s1 }}>Once or twice a year, balance the battery: charge it to full, then discharge it to 5%. It takes a couple of weeks, with the car and the 400 V button on.</T>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2, marginTop: space.s2 }}>
         <Tile i={1} label="Single phase charger" value={ch.single ? 'On' : 'Off'} sign={<Lamp on={ch.single} />}
@@ -108,19 +112,7 @@ export default liveWhileInView(function Charging() {
         <Tile i={3} label="Cell spread" value={`${fix((Math.max(...cells) - Math.min(...cells)) * 1000)} mV`} din sign={<Cells />} />
       </View>
 
-      {charging ? (
-        <Disclosure title="This session" style={{ marginTop: space.s3 }}>
-          <Group>
-            <PowerChart history={s.historyKw} max={ch.source === 'dc' ? 100 : 7} />
-            <DataRow label="Power" value={fix(ch.kw, 1)} unit="kW" />
-            <DataRow label="Current" value={fix(Math.max(0, s.packA), 1)} unit="A" />
-            {ch.minutesToFull !== null ? <DataRow label="Full in" value={dur(ch.minutesToFull)} /> : null}
-            <DataRow label="Added this session" value={fix(ch.addedKwh, 1)} unit="kWh" />
-          </Group>
-        </Disclosure>
-      ) : null}
-
-      <Disclosure title="Cells and modules" style={{ marginTop: space.s3 }}>
+      <Section title="Cells and modules">
         <Group>
           <T v="sub" style={{ marginHorizontal: space.margin, marginTop: space.s3 }}>{`Twelve modules, A to L, ${per} cells each. ${fix((Math.max(...cells) - Math.min(...cells)) * 1000)} mV between the highest and the lowest cell.`}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2, padding: space.s3 }} accessibilityRole="radiogroup" accessibilityLabel="Battery modules">
@@ -152,13 +144,19 @@ export default liveWhileInView(function Charging() {
             })}
           </View>
         </Group>
-      </Disclosure>
-
-      <Section title="Once or twice a year">
-        <Group>
-          <Notice text="Balance the battery: charge it to full, then discharge it to 5%. It normally takes a couple of weeks, with the car on and the 400 V button on." />
-        </Group>
       </Section>
+
+      {charging ? (
+        <Disclosure title="This session" style={{ marginTop: space.s3 }}>
+          <Group>
+            <PowerChart history={s.historyKw} max={ch.source === 'dc' ? 100 : 7} />
+            <DataRow label="Power" value={fix(ch.kw, 1)} unit="kW" />
+            <DataRow label="Current" value={fix(Math.max(0, s.packA), 1)} unit="A" />
+            {ch.minutesToFull !== null ? <DataRow label="Full in" value={dur(ch.minutesToFull)} /> : null}
+            <DataRow label="Added this session" value={fix(ch.addedKwh, 1)} unit="kWh" />
+          </Group>
+        </Disclosure>
+      ) : null}
 
       <Section title="Find a charger">
         <Group>

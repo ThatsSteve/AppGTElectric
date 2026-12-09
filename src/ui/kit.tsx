@@ -1,5 +1,5 @@
 /* The building blocks of every screen. Every size, space, radius and colour comes from theme.ts. */
-import { Children, Fragment, ReactNode, useEffect, useRef, useState } from 'react';
+import { Children, Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityRole, Animated, Easing, Image, LayoutChangeEvent, Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle
 } from 'react-native';
@@ -149,25 +149,84 @@ export function Button({ label, onPress, primary, disabled, style, slim }: { lab
   );
 }
 
-export function Stepper({ value, unit, onStep, canDown, canUp, label, under, din }:
-  { value: string; unit?: string; onStep: (d: -1 | 1) => void; canDown: boolean; canUp: boolean; label: string; under?: string; din?: boolean }) {
+/** A figure that changes like a counter (owner, 9 December 2026, round 15): every character has its own fixed place,
+   so the figure keeps its size and never shifts; a character that changes rolls out and the new one rolls in, up
+   when the value rises and down when it falls, while the others stay still. In DIN, as the instruments. */
+const ODO_W: Record<string, number> = { '.': 0.28, ',': 0.28, '°': 0.4, ' ': 0.3, '%': 0.8 };
+export function Odo({ value, size: fs, color, testID }: { value: string; size: number; color?: string; testID?: string }) {
+  const { c, reduceMotion } = usePrefs();
+  const last = useRef(value), dir = useRef<1 | -1>(1);
+  if (last.current !== value) {
+    const o = parseFloat(last.current), n = parseFloat(value);
+    if (!isNaN(o) && !isNaN(n)) dir.current = n < o ? -1 : 1;
+    last.current = value;
+  }
+  const h = Math.round(fs * 1.04), chars = value.split('');
+  return (
+    <View testID={testID} style={{ flexDirection: 'row', height: h }} importantForAccessibility="no-hide-descendants">
+      {chars.map((ch, i) => (
+        <OdoSlot key={`${chars.length}:${i}`} ch={ch} h={h} fs={fs} dir={dir.current} still={reduceMotion} color={color ?? c.fg}
+          w={/[0-9]/.test(ch) ? fs * 0.5 : ODO_W[ch] !== undefined ? fs * ODO_W[ch] : undefined} />
+      ))}
+    </View>
+  );
+}
+function OdoSlot({ ch, w, h, fs, dir, still, color }: { ch: string; w?: number; h: number; fs: number; dir: 1 | -1; still: boolean; color: string }) {
+  const a = useRef(new Animated.Value(1)).current;
+  const last = useRef(ch), old = useRef<string | null>(null), first = useRef(true);
+  if (last.current !== ch) { old.current = last.current; last.current = ch; }
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (still) { a.setValue(1); return; }
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 320, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+  }, [ch, still]);
+  const txt = { fontFamily: font.din, fontSize: fs, lineHeight: h, color, textAlign: 'center' as const };
+  const travel = h * 0.6 * dir;
+  return (
+    <View style={{ width: w, height: h, overflow: 'hidden', alignItems: 'center' }}>
+      {old.current !== null ? (
+        <Animated.Text allowFontScaling={false} style={[txt, { position: 'absolute', left: 0, right: 0, opacity: a.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: 'clamp' }),
+          transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -travel] }) }] }]}>{old.current}</Animated.Text>
+      ) : null}
+      <Animated.Text allowFontScaling={false} style={[txt, { opacity: a.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' }),
+        transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }]}>{ch}</Animated.Text>
+    </View>
+  );
+}
+
+/** A value set one step at a time. A touch on minus or plus is one step; held down, the key keeps stepping, evenly,
+   until it is released or the value reaches its end (owner, 9 December 2026, round 15). The figure is a counter in
+   DIN; `big` is for the page where the value is the subject (drive modes). */
+export function Stepper({ value, unit, onStep, canDown, canUp, label, under, title, big, disabled }:
+  { value: string; unit?: string; onStep: (d: -1 | 1) => void; canDown: boolean; canUp: boolean; label: string; under?: string; title?: string; big?: boolean; disabled?: boolean; din?: boolean }) {
   const { c } = usePrefs();
+  const live = useRef({ onStep, canDown, canUp }); live.current = { onStep, canDown, canUp };
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => { if (timer.current) { clearInterval(timer.current); timer.current = null; } };
+  useEffect(() => stop, []);
+  const hold = (d: -1 | 1) => {
+    stop();
+    timer.current = setInterval(() => { const l = live.current; if (d < 0 ? l.canDown : l.canUp) { tick(); l.onStep(d); } else stop(); }, 110);
+  };
+  const K = big ? 60 : size.button, fs = big ? 52 : 36;
   const key = (d: -1 | 1, ok: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Lower' : 'Raise'} ${label}`} disabled={!ok}
-      onPress={() => { tick(); onStep(d); }}
-      style={({ pressed }) => [st.key, { backgroundColor: pressed ? c.fill : c.fill2, opacity: ok ? 1 : 0.4 }]}>
-      <Svg width={20} height={20} viewBox="0 0 24 24"><Path d={d < 0 ? 'M5 12h14' : 'M5 12h14M12 5v14'} stroke={c.fg} strokeWidth={1.8} strokeLinecap="round" /></Svg>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Lower' : 'Raise'} ${label}`} accessibilityHint="Hold to keep changing" disabled={!ok || disabled}
+      onPress={() => { tick(); onStep(d); }} onLongPress={() => hold(d)} delayLongPress={300} onPressOut={stop}
+      style={({ pressed }) => [st.key, { width: K, height: K, backgroundColor: pressed ? c.fill : c.fill2, opacity: ok && !disabled ? 1 : 0.4 }]}>
+      <Svg width={22} height={22} viewBox="0 0 24 24"><Path d={d < 0 ? 'M5 12h14' : 'M5 12h14M12 5v14'} stroke={c.fg} strokeWidth={1.8} strokeLinecap="round" /></Svg>
     </Pressable>
   );
   return (
-    <View style={[st.row, { paddingVertical: space.s3 }]} accessible={false}>
+    <View style={[st.row, { paddingVertical: space.s3, flexWrap: 'nowrap' }]} accessible={false}>
       {key(-1, canDown)}
-      <View style={{ flex: 1, alignItems: 'center' }} accessible accessibilityLabel={`${label}, ${value} ${unit ?? ''}${under ? `, ${under}` : ''}`}>
+      <View style={{ flex: 1, alignItems: 'center', opacity: disabled ? 0.4 : 1 }} accessible accessibilityLabel={`${label}, ${value} ${unit ?? ''}${under ? `, ${under}` : ''}`}>
+        {title ? <T v="body" style={{ marginBottom: 2 }}>{title}</T> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline' }}>
-          <Roll value={value} v="fig" style={[{ fontSize: type.t1 * 1.2, lineHeight: type.t1 * 1.4 }, din ? { fontFamily: font.din } : null]} />
-          {unit ? <T v="unit" style={[{ marginLeft: 4 }, din ? { fontFamily: font.din } : null]}>{unit}</T> : null}
+          <Odo value={value} size={fs} />
+          {unit ? <T v="unit" style={{ marginLeft: 4, fontFamily: font.din, fontSize: big ? 22 : 17 }}>{unit}</T> : null}
         </View>
-        {under ? <T v="sub" style={din ? { fontFamily: font.din } : undefined}>{under}</T> : null}
+        {under ? <T v="sub" style={{ fontFamily: font.din }}>{under}</T> : null}
       </View>
       {key(1, canUp)}
     </View>

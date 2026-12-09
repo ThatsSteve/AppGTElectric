@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
-import { radius, size, space } from './theme';
+import { size, space } from './theme';
 
 type Props = {
   title: string; lead?: ReactNode; children: ReactNode; scrollRef?: React.RefObject<ScrollView | null>;
@@ -20,9 +20,11 @@ type Props = {
   tight?: boolean;
   /** What stays in view above the tab bar, in the same place on every screen that has it: the battery. */
   dock?: ReactNode;
+  /** A light behind the whole screen (Drive): with it the screen has no band behind the battery, the light shows through. */
+  backdrop?: ReactNode;
 };
 
-export function Screen({ title, lead, children, scrollRef, head, tight, dock }: Props) {
+export function Screen({ title, lead, children, scrollRef, head, tight, dock, backdrop }: Props) {
   const { c, reduceMotion } = usePrefs();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
@@ -38,6 +40,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock }: 
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {backdrop}
       <Animated.ScrollView ref={scrollRef as any} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}
         contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (dock ? size.dock + space.s2 : 0) + (tight ? space.s6 : space.s9) }}>
@@ -57,11 +60,15 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock }: 
         /* the battery: a band across the whole screen, on the ground of the screen down to the bottom edge, so the
            tab bar floats on it; what scrolls under it fades out above */
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(10, insets.bottom - 6) + size.tabBar + space.s2 + size.dock }}>
-          <Svg width="100%" height={space.s6} style={{ position: 'absolute', left: 0, right: 0, top: -space.s6 }} pointerEvents="none">
-            <Defs><LinearGradient id="dockFade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.bg} stopOpacity={0} /><Stop offset="1" stopColor={c.bg} stopOpacity={1} /></LinearGradient></Defs>
-            <Rect x={0} y={0} width="100%" height={space.s6} fill="url(#dockFade)" />
-          </Svg>
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }} />
+          {backdrop ? null : (
+            <>
+              <Svg width="100%" height={space.s6} style={{ position: 'absolute', left: 0, right: 0, top: -space.s6 }} pointerEvents="none">
+                <Defs><LinearGradient id="dockFade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.bg} stopOpacity={0} /><Stop offset="1" stopColor={c.bg} stopOpacity={1} /></LinearGradient></Defs>
+                <Rect x={0} y={0} width="100%" height={space.s6} fill="url(#dockFade)" />
+              </Svg>
+              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }} />
+            </>
+          )}
           <View style={{ height: size.dock, justifyContent: 'center', width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin }}>{dock}</View>
         </View>
       ) : null}
@@ -93,10 +100,11 @@ function Wordmark() {
   );
 }
 
-/* Top right, on every screen: the settings mark, two fine sliders on hairlines. Touched, the disc gives under the
-   finger and the two sliders run to the other end of their lines, with a spring, as a setting being changed;
-   then Settings open. Coming back, they return to their place. */
-const MARK = 22, LINE = 1.25, DOT = 6;
+/* Top right, on every screen: the settings mark alone, two fine sliders on hairlines, with nothing round it (owner,
+   9 December 2026, round 15); its touch area stays 44 pt. Touched, the mark gives under the finger and the two
+   sliders run to the other end of their lines, as a setting being changed; then Settings open. Coming back, they
+   return to their place. */
+const MARK = 26, LINE = 1.5, DOT = 7;
 function SettingsButton() {
   const { c, reduceMotion } = usePrefs();
   const focused = useIsFocused();
@@ -111,7 +119,7 @@ function SettingsButton() {
     Animated.timing(slide, { toValue: 1, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
     setTimeout(() => router.push('/settings'), 110);
   };
-  const run = 8; // how far each slider runs along its line
+  const run = 10; // how far each slider runs along its line
   const line = (top: number) => <View style={{ position: 'absolute', left: 1, right: 1, top: top - LINE / 2, height: LINE, borderRadius: LINE, backgroundColor: c.fg2 }} />;
   const dot = (top: number, left: number, dir: 1 | -1) => (
     <Animated.View style={{ position: 'absolute', top: top - DOT / 2, left: left - DOT / 2, width: DOT, height: DOT, borderRadius: DOT, backgroundColor: c.fg,
@@ -120,10 +128,10 @@ function SettingsButton() {
   return (
     <Animated.View style={{ position: 'absolute', right: space.s3, transform: [{ scale: press }] }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={6} onPressIn={() => to(0.88)} onPressOut={() => to(1)} onPress={open}
-        style={{ width: size.hit, height: size.hit, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill2 }}>
+        style={{ width: size.hit, height: size.hit, alignItems: 'center', justifyContent: 'center' }}>
         <View pointerEvents="none" style={{ width: MARK, height: MARK }}>
-          {line(7)}{line(15)}
-          {dot(7, 15, -1)}{dot(15, 7, 1)}
+          {line(8)}{line(18)}
+          {dot(8, 18, -1)}{dot(18, 8, 1)}
         </View>
       </Pressable>
     </Animated.View>

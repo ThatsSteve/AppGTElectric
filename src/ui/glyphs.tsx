@@ -156,11 +156,12 @@ export function Cells() {
    recognises as the charger of a car, not a household plug (owner, 9 December 2026). Its state:
    unplugged, the socket empty, its pins hollow, the outline breathing slowly; plugged, the connector's collar closes
    round it (it slides in) and the pins fill; charging, the pins light one after the other; error, all of it red,
-   pulsing slowly. */
+   pulsing slowly. The collar stands clear of the socket all round (10 units of the 100 grid at least: round 15). */
 const TYPE2 = 'M33.4 18L66.6 18A26 26 0 1 1 33.4 18Z';
 const DCPART = 'M30 70h40a10 10 0 0 1 0 20H30a10 10 0 0 1 0-20z';
 const PINS: [number, number, number][] = [[43, 26, 2.6], [57, 26, 2.6], [37.5, 38, 3.6], [50, 38, 3.6], [62.5, 38, 3.6], [43, 51, 3.6], [57, 51, 3.6], [40, 80, 5.2], [60, 80, 5.2]];
-export function ChargePort({ state, size: S = 96 }: { state: 'unplugged' | 'plugged' | 'charging' | 'error'; size?: number }) {
+const VB = '-5 -5 110 110', VK = 110; // the frame of the drawing: the socket and, round it, the collar
+export function ChargePort({ state, size: S = 104 }: { state: 'unplugged' | 'plugged' | 'charging' | 'error'; size?: number }) {
   const { c, reduceMotion } = usePrefs();
   const inPlace = state !== 'unplugged', red = state === 'error';
   const col = red ? HOT : c.fg;
@@ -172,13 +173,13 @@ export function ChargePort({ state, size: S = 96 }: { state: 'unplugged' | 'plug
     const l = Animated.loop(Animated.timing(loop, { toValue: 1, duration: d, easing: Easing.linear, useNativeDriver: NATIVE }));
     l.start(); return () => l.stop();
   }, [state, reduceMotion]);
-  const k = S / 100;
+  const k = S / VK, ox = 5 * k, oy = 5 * k;
   const breath = loop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.45, 1] });
   return (
     <View style={{ width: S, height: S }} accessible={false}>
       {/* the socket */}
       <Animated.View style={{ position: 'absolute', width: S, height: S, opacity: state === 'unplugged' || red ? breath : 1 }}>
-        <Svg width={S} height={S} viewBox="0 0 100 100">
+        <Svg width={S} height={S} viewBox={VB}>
           <Path d={TYPE2} stroke={col} strokeWidth={2.2} fill="none" />
           <Path d={DCPART} stroke={col} strokeWidth={2.2} fill="none" />
           {PINS.map(([x, y, r], i) => <Circle key={i} cx={x} cy={y} r={r} stroke={col} strokeWidth={1.6} fill={inPlace ? col : 'none'} fillOpacity={inPlace ? 0.9 : 0} />)}
@@ -186,13 +187,13 @@ export function ChargePort({ state, size: S = 96 }: { state: 'unplugged' | 'plug
       </Animated.View>
       {/* charging: the pins light in turn */}
       {state === 'charging' ? PINS.map(([x, y, r], i) => (
-        <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: (x - r * 1.9) * k, top: (y - r * 1.9) * k, width: r * 3.8 * k, height: r * 3.8 * k, borderRadius: S,
+        <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: ox + (x - r * 1.9) * k, top: oy + (y - r * 1.9) * k, width: r * 3.8 * k, height: r * 3.8 * k, borderRadius: S,
           backgroundColor: c.fg, opacity: loop.interpolate({ inputRange: [0, 0.02 + (i / PINS.length) * 0.78, 0.1 + (i / PINS.length) * 0.78, 0.22 + (i / PINS.length) * 0.78, 1], outputRange: [0, 0, 0.45, 0, 0] }) }} />
       )) : null}
       {/* the connector's collar, sliding in round the socket */}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', width: S, height: S, opacity: plug, transform: [{ scale: plug.interpolate({ inputRange: [0, 1], outputRange: [1.25, 1] }) }] }}>
-        <Svg width={S} height={S} viewBox="0 0 100 100">
-          <Path d="M50 4C73 4 86 20 86 40c0 12-4 20-8 25v19c0 7-5 12-12 12H34c-7 0-12-5-12-12V65c-4-5-8-13-8-25C14 20 27 4 50 4z" stroke={col} strokeWidth={2.6} fill="none" />
+        <Svg width={S} height={S} viewBox={VB}>
+          <Path d="M50 1C72 1 87 17 87 38c0 9-2.5 16-6 21q9 3 9 13v16c0 7-5 12-12 12H22c-7 0-12-5-12-12V72q0-10 9-13c-3.5-5-6-12-6-21C13 17 28 1 50 1z" stroke={col} strokeWidth={2.6} fill="none" strokeLinejoin="round" />
         </Svg>
       </Animated.View>
     </View>

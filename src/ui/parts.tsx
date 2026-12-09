@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Modal, Platform, Pressable, StyleProp, View, ViewStyle } from 'react-native';
+import { Alert, Animated, Easing, Modal, Platform, Pressable, StyleProp, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -38,7 +38,6 @@ export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value
   );
 }
 
-/** A panel of the car: a soft light from above on the theme's ground, like a spot on the dashboard. */
 /** A tint of the stage for the drive mode (owner, 9 December 2026): a warm red light from below in Dynamic, a cool
    blue one in Advanced Efficiency, none in Normal. The two lights cross-fade, slowly. */
 function Tint({ color, on }: { color: string; on: boolean }) {
@@ -65,21 +64,58 @@ function Tint({ color, on }: { color: string; on: boolean }) {
   );
 }
 
-export function Stage({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string | null }) {
-  const { c, scheme } = usePrefs();
+/** The light behind the dashboard (owner, 9 December 2026, round 15). Nothing contains the instruments: the screen
+   itself is the dashboard, and this is its light. Switching the car on, a red light rises from the foot of the
+   screen as a fire taking, fills it for a moment and settles into an ember that breathes slowly for as long as
+   the car is on; switching off, it dies down. The drive mode tints the same ground: red in Dynamic, blue in
+   Advanced Efficiency. One movement, short (it is over in two seconds, before the car moves), none with reduced
+   motion (app/METODO.md, A53). */
+export function DriveLight({ on, mode }: { on: boolean; mode: 'dynamic' | 'normal' | 'efficiency' }) {
+  const { reduceMotion } = usePrefs();
+  const { height } = useWindowDimensions();
+  const ember = useRef(new Animated.Value(on ? 1 : 0)).current;
+  const flare = useRef(new Animated.Value(0)).current;
+  const breath = useRef(new Animated.Value(1)).current;
+  const was = useRef(on);
+  useEffect(() => {
+    const rising = on && !was.current; was.current = on;
+    if (reduceMotion) { ember.setValue(on ? 1 : 0); flare.setValue(0); return; }
+    if (rising) {
+      flare.setValue(0);
+      Animated.parallel([
+        Animated.timing(ember, { toValue: 1, duration: 1100, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }),
+        Animated.sequence([
+          Animated.timing(flare, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }),
+          Animated.timing(flare, { toValue: 0, duration: 1350, easing: Easing.inOut(Easing.cubic), useNativeDriver: NATIVE })
+        ])
+      ]).start();
+    } else Animated.timing(ember, { toValue: on ? 1 : 0, duration: 650, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
+  }, [on, reduceMotion]);
+  useEffect(() => {
+    if (!on || reduceMotion) { breath.stopAnimation(); breath.setValue(1); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(breath, { toValue: 0.55, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+      Animated.timing(breath, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
+    ]));
+    const t = setTimeout(() => loop.start(), 2100);
+    return () => { clearTimeout(t); loop.stop(); };
+  }, [on, reduceMotion]);
+  const fill = { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 };
+  const glow = (id: string, cy: string, r: string, stops: [number, number][]) => (
+    <Svg width="100%" height="100%">
+      <Defs><RadialGradient id={id} cx="50%" cy={cy} r={r}>{stops.map(([o, a]) => <Stop key={o} offset={o} stopColor="#e0283c" stopOpacity={a} />)}</RadialGradient></Defs>
+      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
   return (
-    <View style={[{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: c.group }, style]}>
-      <Svg width="100%" height="100%" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} pointerEvents="none">
-        <Defs>
-          <RadialGradient id="spot" cx="50%" cy="22%" r="75%">
-            <Stop offset="0" stopColor="#ffffff" stopOpacity={scheme === 'dark' ? 0.09 : 0.9} />
-            <Stop offset="1" stopColor={scheme === 'dark' ? '#000000' : '#d8d8d4'} stopOpacity={scheme === 'dark' ? 0.5 : 0.55} />
-          </RadialGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill="url(#spot)" />
-      </Svg>
-      {tint !== undefined ? <><Tint color="#e0283c" on={tint === '#e0283c'} /><Tint color="#4c7df0" on={tint === '#4c7df0'} /></> : null}
-      {children}
+    <View pointerEvents="none" style={fill}>
+      <Tint color="#e0283c" on={mode === 'dynamic'} /><Tint color="#4c7df0" on={mode === 'efficiency'} />
+      {/* the ember of the car switched on */}
+      <Animated.View style={[fill, { opacity: Animated.multiply(ember, breath) }]}>{glow('dlEmber', '100%', '70%', [[0, 0.3], [0.5, 0.09], [1, 0]])}</Animated.View>
+      {/* the fire taking: it rises from the foot of the screen, then falls back */}
+      <Animated.View style={[fill, { opacity: flare, transform: [{ translateY: flare.interpolate({ inputRange: [0, 1], outputRange: [height * 0.45, 0] }) }] }]}>
+        {glow('dlFlare', '104%', '105%', [[0, 0.62], [0.35, 0.3], [0.7, 0.1], [1, 0]])}
+      </Animated.View>
     </View>
   );
 }

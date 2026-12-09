@@ -3,7 +3,7 @@
    Documented values: brand/06-product-lineup-and-heritage.md (81 kWh, 12 modules, 590 hp, AC Type 2 up to 6.6 kW,
    DC CCS up to 90 kW, up to 400 V). Values marked "assumed" are listed with their reasons in app/METODO.md and are
    replaced by the real signals once the gateway is connected. */
-import { AC_COLD_C, AC_WARM_C, ChargeSource, DriveMode, Gear, Heat, Limits, POWER_MAX_A, POWER_MIN_A, PlugState, REGEN_MAX_A, VehicleClient, VehicleState } from './types';
+import { AC_COLD_C, AC_WARM_C, ChargeSource, DriveMode, Gear, Heat, Limits, POWER_CAP_A, POWER_MAX_A, POWER_MIN_A, PlugState, REGEN_MAX_A, VehicleClient, VehicleState } from './types';
 
 /* The four GT Electric the app is for (owner, 9 December 2026). The owner's name is a placeholder until Totem's
    records are linked. Chassis numbers of Gaia (13) and Armonia (01) read from the owner's notes: to confirm. */
@@ -26,7 +26,7 @@ const CONSUMPTION = { calm: 145, everyday: 165, spirited: 210 }; // Wh/km, assum
 /* Driving: current limits in types.ts (up to 1200 A drawn, 200 A recovered); mass, air and tyres assumed for a light carbon coupé. */
 const MASS = 1350, CDA = 0.6, CRR = 0.011, RHO = 1.2, G = 9.81, ETA = 0.9, REGEN_ETA = 0.8, AUX_W = 300;
 /* Drive modes on the DNA selector: the current each allows, A. Dynamic starts at the full scale; Normal and
-   Advanced Efficiency assumed. Dynamic and Normal are then set by the owner from the app. */
+   Advanced Efficiency assumed. Each is then set by the owner from the app. */
 export const MODES: Record<DriveMode, Limits> = {
   dynamic: { powerA: 1200, regenA: 200 }, normal: { powerA: 800, regenA: 120 }, efficiency: { powerA: 500, regenA: 180 }
 };
@@ -207,9 +207,9 @@ export class SimulatedVehicle implements VehicleClient {
   setHeat(level: Heat) { this.s.heat = level; this.emit(); }
   setAc(on: boolean) { this.s.ac = on; if (on && this.s.acPower < 5) this.s.acPower = 40; this.emit(); }
   setAcPower(pct: number) { this.s.acPower = clamp(Math.round(pct), 0, 100); this.emit(); }
-  setLimits(mode: 'dynamic' | 'normal', l: Partial<Limits>) {
+  setLimits(mode: DriveMode, l: Partial<Limits>) {
     const m = this.s.limits[mode];
-    if (l.powerA !== undefined) m.powerA = clamp(l.powerA, POWER_MIN_A, POWER_MAX_A);
+    if (l.powerA !== undefined) m.powerA = clamp(l.powerA, POWER_MIN_A, POWER_CAP_A[mode]);
     if (l.regenA !== undefined) m.regenA = clamp(l.regenA, 0, REGEN_MAX_A);
     this.s.limits = { ...this.s.limits, [mode]: { ...m } }; this.emit();
   }

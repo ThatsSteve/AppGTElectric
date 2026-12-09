@@ -1,20 +1,25 @@
 /* The instruments: half dials, after the real dials of the GT Electric (photograph of the printed faces, owner,
-   9 December 2026). White numerals around the scale, long and short marks, a band of fine concentric lines that
-   light up in colour from the zero to the reading, a red band where the scale ends. The figure stands large at the
-   foot of the dial, in the middle, with its unit under it; a sign stands beside it in a space of its own.
+   9 December 2026). White numerals around the scale, long and short marks at the rim, and inside them the disc of
+   fine concentric lines of the real faces, large: it is the cursor of the instrument (owner, 9 December 2026, round
+   15). The lines light up in colour from the zero to the reading, as a sector, with a needle at its edge. The
+   figure stands at the foot of the dial in a window cut in the lines, as the display of the real speedometer; its
+   unit under it. Where the scale ends the lines are red and red blocks stand between the white marks at the rim,
+   never over them.
    Speed: zero on the left. Current: zero at the top, red to the right for power, blue to the left for regeneration.
    Climate: red to the left for the heater, blue to the right for the A/C.
    Every numeral is set so that its outer corner stays inside the circle of the marks; tools/overlap.js checks on
-   the rendered page that no numeral touches another or a mark.
-   Numerals, figure and unit are in D-DIN, as printed on the car's dials (owner, 9 December 2026).
-   Readings arrive twice a second; band and needle glide between them on the UI thread (Reanimated). */
-import { ReactNode, useEffect } from 'react';
+   the rendered page that no numeral touches another, a mark or the lines.
+   Numerals, figure and unit are in D-DIN, as printed on the car's dials. The figure of a dial keeps one size
+   whatever it reads; a set value (climate) rolls like a counter.
+   Readings arrive twice a second; sector and needle glide between them on the UI thread (Reanimated): three
+   animated paths a dial. When the car is switched on the lines sweep to the end of the scale and back. */
+import { useEffect, useId, useRef } from 'react';
 import { View } from 'react-native';
-import Reanimated, { Easing, SharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Line, Path } from 'react-native-svg';
+import Reanimated, { Easing, SharedValue, useAnimatedProps, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { ClipPath, Defs, G, Line, Path } from 'react-native-svg';
 import { AC_COLD_C, AC_WARM_C, POWER_MAX_A, REGEN_MAX_A, VehicleState } from '../vehicle/types';
-import { deg, speedN, speedU } from './format';
-import { T } from './kit';
+import { deg, deg1, speedN, speedU } from './format';
+import { Odo, T } from './kit';
 import { usePrefs } from './prefs';
 import { font } from './theme';
 
@@ -27,8 +32,9 @@ export const COLD = '#4c7df0';
 
 export const HALF = 90; // degrees each side of straight up; 0 is straight up, angles grow clockwise
 const START = -HALF, SWEEP = 2 * HALF;
-/* The face, as fractions of the diameter: marks at the rim, numerals inside them, then the band of fine lines. */
-const RIM = 0.5, MAJOR = 0.036, MINOR = 0.02, NUM = 0.452, BAND_OUT = 0.305, BAND_IN = 0.235, LINES = 7;
+/* The face, as fractions of the diameter: marks at the rim, numerals inside them, then the disc of fine lines, which
+   reaches in as far as the window of the figure. */
+const RIM = 0.5, MAJOR = 0.036, MINOR = 0.02, NUM = 0.452, BAND_OUT = 0.305;
 const numFs = (D: number) => Math.max(12, Math.round(D * 0.058));
 /** Height of a dial of diameter D: half the circle, then the line under it, where the two end numerals and the unit stand. */
 export const dialH = (D: number) => Math.round(D * 0.5 + numFs(D) * 1.3 + 8);
@@ -38,16 +44,35 @@ function arc(R: number, r: number, a0: number, a1: number) {
   const [x0, y0] = polar(R, r, a0), [x1, y1] = polar(R, r, a1);
   return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
+/** Half a ring, closed: the shape of one line of the disc, for the clip that turns a coloured sector into lit lines. */
+function ring(R: number, r: number, t: number) {
+  const o = r + t / 2, i = r - t / 2;
+  return `M${R - o} ${R + 2}V${R}A${o} ${o} 0 0 1 ${R + o} ${R}V${R + 2}H${R + i}V${R}A${i} ${i} 0 0 0 ${R - i} ${R}V${R + 2}Z`;
+}
 
-/** One line of the band, lit from the zero of the scale to the angle of the reading, on one side of the zero. */
-function Lit({ D, r, v, zero, side, color }: { D: number; r: number; v: SharedValue<number>; zero: number; side: 1 | -1; color: string }) {
+/** The lit part of the disc on one side of the zero: one wide arc, cut into lines by the clip. During the sweep of
+   the switching on it runs to the end of the scale and back. */
+function Sector({ D, r, w, v, sweep, zero, side, color, clip }: { D: number; r: number; w: number; v: SharedValue<number>; sweep: SharedValue<number>; zero: number; side: 1 | -1; color: string; clip: string }) {
   const R = D / 2, per = (2 * Math.PI * r) / 360, total = SWEEP * per;
   const props = useAnimatedProps(() => {
-    const a = Math.min(START + SWEEP, Math.max(START, v.value));
+    const far = side > 0 ? zero + sweep.value * (START + SWEEP - zero) : zero - sweep.value * (zero - START);
+    const raw = Math.min(START + SWEEP, Math.max(START, v.value));
+    const a = side > 0 ? Math.max(raw, far) : Math.min(raw, far);
     const len = Math.max(0, side > 0 ? a - zero : zero - a) * per;
     return { strokeDasharray: `${len} ${2 * total}`, strokeDashoffset: -((side > 0 ? zero : a) - START) * per };
   });
-  return <APath d={arc(R, r, START, START + SWEEP)} stroke={color} strokeWidth={Math.max(1.8, D * 0.0075)} fill="none" animatedProps={props} />;
+  return <APath d={arc(R, r, START, START + SWEEP)} stroke={color} strokeWidth={w} fill="none" clipPath={clip} animatedProps={props} />;
+}
+
+/** The needle: a line across the disc at the reading. */
+function Needle({ D, r0, r1, v, sweep, lead, color }: { D: number; r0: number; r1: number; v: SharedValue<number>; sweep: SharedValue<number>; lead: boolean; color: string }) {
+  const R = D / 2;
+  const props = useAnimatedProps(() => {
+    const raw = Math.min(START + SWEEP, Math.max(START, v.value));
+    const a = ((lead ? Math.max(raw, START + sweep.value * SWEEP) : raw) * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a);
+    return { d: `M${R + s * r0} ${R - c * r0}L${R + s * r1} ${R - c * r1}` };
+  });
+  return <APath stroke={color} strokeWidth={Math.max(2.5, D * 0.009)} strokeLinecap="round" fill="none" animatedProps={props} />;
 }
 
 /** A value that glides to each new reading; a set value (climate) takes its time, without a bounce. */
@@ -66,35 +91,66 @@ type DialProps = {
   /** Marks of the scale: with a text they are long and numbered, without they are short. */
   scale: Mark[];
   zero?: number;
-  /** Angle the band is lit to on the right of the zero (hi) and on its left (lo). */
+  /** Angle the disc is lit to on the right of the zero (hi) and on its left (lo). */
   hi?: number; lo?: number; hiColor?: string; loColor?: string;
   needle: number; needleColor?: string;
-  /** The red band at the rim, between these two angles. */
+  /** Where the scale ends, between these two angles: red lines in the disc, red blocks between the marks. */
   red?: [number, number]; redColor?: string;
-  /** The part of the band the drive mode allows, between these two angles: its lines are brighter, the rest fainter. */
+  /** The part of the disc the drive mode allows, between these two angles: its lines are brighter, the rest fainter. */
   span?: [number, number];
   set?: boolean;
+  /** The car is on: when it turns true the lines sweep the scale once. */
+  wake?: boolean;
   label: string;
-  children: ReactNode;
+  /** The figure at the foot: its text, its unit, its size as a fraction of the diameter (one size for the dial). */
+  text: string; unit: string; fig: number; sign?: string; signColor?: string;
+  /** Half the width of the window of the figure, as a fraction of the diameter: as wide as its longest reading. */
+  win: number;
 };
 
-export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiColor = HOT, loColor = COLD, needle, needleColor = HOT, red, redColor = HOT, span, set, label, children }: DialProps) {
-  const { c } = usePrefs();
+export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiColor = HOT, loColor = COLD, needle, needleColor = HOT, red, redColor = HOT, span, set, wake, label, text, unit, fig, sign, signColor, win: WIN }: DialProps) {
+  const { c, reduceMotion } = usePrefs();
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const R = D / 2, H = dialH(D);
   const vh = useGlide(Math.max(zero, hi), set), vl = useGlide(Math.min(zero, lo), set), vn = useGlide(needle, set);
-  const hand = useAnimatedStyle(() => ({ transform: [{ rotate: `${vn.value}deg` }] }));
-  const step = (BAND_OUT - BAND_IN) / LINES, lines = Array.from({ length: LINES }, (_, i) => D * (BAND_IN + step * (i + 0.5)));
+  const sweep = useSharedValue(0), was = useRef(wake);
+  useEffect(() => {
+    if (wake && was.current === false && !reduceMotion)
+      sweep.value = withSequence(withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }), withTiming(0, { duration: 850, easing: Easing.inOut(Easing.cubic) }));
+    was.current = wake;
+  }, [wake]);
   const fs = numFs(D), lh = Math.round(fs * 1.3);
+  /* the figure and its window: the figure keeps one size, the window is cut in the lines around it */
+  const big = Math.round(D * fig), figLH = Math.round(big * 1.04), ufs = Math.max(13, Math.round(D * 0.055)), unitLH = Math.round(ufs * 1.3);
+  const wy = H - unitLH - figLH - Math.round(D * 0.02), ww = D * WIN, rr = D * 0.03;
+  const rIn = R - wy + 2, rOut = D * BAND_OUT, n = Math.max(8, Math.min(20, Math.round((rOut - rIn) / Math.max(3, D * 0.0105))));
+  const step = (rOut - rIn) / n, lines = Array.from({ length: n }, (_, i) => rIn + step * (i + 0.5));
+  const thick = Math.max(1.6, D * 0.0062), rm = (rIn + rOut) / 2, bw = rOut - rIn + 2;
+  const cut = `M0 0H${D}V${R + 2}H${R + ww}V${wy + rr}Q${R + ww} ${wy} ${R + ww - rr} ${wy}H${R - ww + rr}Q${R - ww} ${wy} ${R - ww} ${wy + rr}V${R + 2}H0Z`;
+  /* the red blocks at the rim stand between the marks, a little apart from each */
+  const gapA = ((3.5 / (D * (RIM - MAJOR / 2))) * 180) / Math.PI;
+  const cuts = red ? [red[0], ...scale.map(m => m.a).filter(a => a > red[0] + 0.5 && a < red[1] - 0.5).sort((x, y) => x - y), red[1]] : [];
   return (
     <View testID="dial" style={{ width: D, height: H, alignSelf: 'center' }} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width={D} height={R + 2} style={{ position: 'absolute', top: 0, left: 0 }}>
-        {/* the band: fine grey lines, each lit in colour up to the reading */}
-        {lines.map(r => <Path key={r} d={arc(R, r, START, START + SWEEP)} stroke={c.fg} strokeOpacity={span ? 0.13 : 0.32} strokeWidth={1} fill="none" />)}
-        {span ? lines.map(r => <Path key={r} d={arc(R, r, span[0], span[1])} stroke={c.fg} strokeOpacity={0.36} strokeWidth={1} fill="none" />) : null}
-        {lines.map(r => <Lit key={r} D={D} r={r} v={vh} zero={zero} side={1} color={hiColor} />)}
-        {zero > START ? lines.map(r => <Lit key={r} D={D} r={r} v={vl} zero={zero} side={-1} color={loColor} />) : null}
+        <Defs>
+          <ClipPath id={`w${id}`}><Path d={cut} /></ClipPath>
+          <ClipPath id={`r${id}`}><Path d={lines.map(r => ring(R, r, thick)).join('')} /></ClipPath>
+        </Defs>
+        <G clipPath={`url(#w${id})`}>
+          {/* the disc: fine lines, each lit in colour up to the reading */}
+          {lines.map(r => <Path key={r} d={arc(R, r, START, START + SWEEP)} stroke={c.fg} strokeOpacity={span ? 0.14 : 0.3} strokeWidth={1} fill="none" />)}
+          {span ? lines.map(r => <Path key={r} d={arc(R, r, span[0], span[1])} stroke={c.fg} strokeOpacity={0.34} strokeWidth={1} fill="none" />) : null}
+          {red ? <Path d={arc(R, rm, red[0], red[1])} stroke={redColor} strokeOpacity={0.5} strokeWidth={bw} fill="none" clipPath={`url(#r${id})`} /> : null}
+          <Sector D={D} r={rm} w={bw} v={vh} sweep={sweep} zero={zero} side={1} color={hiColor} clip={`url(#r${id})`} />
+          {zero > START ? <Sector D={D} r={rm} w={bw} v={vl} sweep={sweep} zero={zero} side={-1} color={loColor} clip={`url(#r${id})`} /> : null}
+          <Needle D={D} r0={rIn - 2} r1={rOut + D * 0.016} v={vn} sweep={sweep} lead={zero === START} color={needleColor} />
+        </G>
+        {cuts.slice(0, -1).map((a0, k) => {
+          const a1 = cuts[k + 1], from = a0 + (k === 0 && !scale.some(m => Math.abs(m.a - a0) < 0.5) ? 0 : gapA), to = a1 - gapA;
+          return to > from ? <Path key={k} d={arc(R, D * (RIM - MAJOR / 2) - 1, from, to)} stroke={redColor} strokeWidth={D * MAJOR} fill="none" /> : null;
+        })}
         {scale.map((m, k) => { const len = m.t ? MAJOR : MINOR, [x0, y0] = polar(R, D * (RIM - len) - 1, m.a), [x1, y1] = polar(R, D * RIM - 1, m.a); return <Line key={k} x1={x0} y1={y0} x2={x1} y2={y1} stroke={c.fg} strokeOpacity={m.t ? 1 : 0.6} strokeWidth={m.t ? 2 : 1.2} strokeLinecap="round" />; })}
-        {red ? <Path d={arc(R, D * RIM - 1 - D * 0.009, red[0], red[1])} stroke={redColor} strokeWidth={D * 0.018} fill="none" /> : null}
       </Svg>
       {scale.filter(m => m.t).map((m, k) => {
         /* the numeral is pulled in by its own half size along the radius, so its outer corner stays inside the marks;
@@ -109,26 +165,16 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
           </View>
         );
       })}
-      <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: D, height: D }, hand]}>
-        <View style={{ position: 'absolute', left: R - 1.5, top: R - D * (BAND_OUT + 0.014), width: 3, height: D * (BAND_OUT - BAND_IN + 0.028), borderRadius: 2, backgroundColor: needleColor }} />
-      </Reanimated.View>
-      <View style={{ position: 'absolute', left: R - D * BAND_IN, width: 2 * D * BAND_IN, bottom: 0, alignItems: 'center' }}>{children}</View>
-    </View>
-  );
-}
-
-/** The figure at the foot of a dial with its unit under it. The figure stays centred: a sign stands beside it, in
-   its own space. */
-function Figure({ text, unit, sign, signColor, size: D }: { text: string; unit: string; sign?: string; signColor?: string; size: number }) {
-  const big = Math.round(D * (text.length > 3 ? 0.125 : text.length > 2 ? 0.15 : 0.185)), side = Math.round(D * 0.05), ufs = Math.max(11, Math.round(D * 0.04));
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: side, alignItems: 'flex-end' }}>{sign ? <T v="value" style={{ fontFamily: font.din, fontSize: Math.round(D * 0.07), lineHeight: big, color: signColor }}>{sign}</T> : null}</View>
-        <T v="hero" testID="dial-fig" lines={1} style={{ fontFamily: font.din, fontSize: big, lineHeight: Math.round(big * 1.02) }}>{text}</T>
-        <View style={{ width: side }} />
+      {/* the figure, in its window, with its unit under the line of the dial; a sign stands beside it in its own space */}
+      <View testID="dial-win" pointerEvents="none" style={{ position: 'absolute', left: R - ww, width: 2 * ww, bottom: 0, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: figLH }}>
+          {sign !== undefined ? <View style={{ width: Math.round(D * 0.05), alignItems: 'flex-end' }}>{sign ? <T v="value" style={{ fontFamily: font.din, fontSize: Math.round(D * 0.07), lineHeight: big, color: signColor }}>{sign}</T> : null}</View> : null}
+          {set ? <Odo value={text} size={big} testID="dial-fig" />
+            : <T v="hero" testID="dial-fig" lines={1} style={{ fontFamily: font.din, fontSize: big, lineHeight: figLH }}>{text}</T>}
+          {sign !== undefined ? <View style={{ width: Math.round(D * 0.05) }} /> : null}
+        </View>
+        <T v="caption" tone="fg2" lines={1} style={{ fontFamily: font.din, fontSize: ufs, lineHeight: unitLH, letterSpacing: ufs * 0.08, textTransform: 'uppercase' }}>{unit}</T>
       </View>
-      <T v="caption" tone="fg2" lines={1} style={{ fontFamily: font.din, fontSize: ufs, lineHeight: Math.round(ufs * 1.3), letterSpacing: ufs * 0.08, textTransform: 'uppercase' }}>{unit}</T>
     </View>
   );
 }
@@ -136,21 +182,20 @@ function Figure({ text, unit, sign, signColor, size: D }: { text: string; unit: 
 const range = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
 
 /** Speed: the band turns red from zero to the speed. The scale ends at 200 km/h or 120 mph (assumed). */
-export function SpeedGauge({ s, size }: { s: VehicleState; size: number }) {
+export function SpeedGauge({ s, size, wake }: { s: VehicleState; size: number; wake?: boolean }) {
   const { prefs } = usePrefs();
   const mi = prefs.units === 'mi', max = mi ? 120 : 200, v = mi ? s.speedKmh * 0.621371 : s.speedKmh;
   const at = (x: number) => START + SWEEP * Math.min(1, x / max);
   const scale: Mark[] = range(0, max, 10).map(x => ({ a: at(x), t: x % 20 === 0 ? `${x}` : undefined }));
   return (
-    <Dial size={size} scale={scale} hi={at(v)} needle={at(v)} red={[at(max * 0.9), at(max)]} label={`Speed, ${speedN(s.speedKmh, prefs)} ${speedU(prefs)}`}>
-      <Figure text={speedN(s.speedKmh, prefs)} unit={speedU(prefs)} size={size} />
-    </Dial>
+    <Dial size={size} scale={scale} hi={at(v)} needle={at(v)} red={[at(max * 0.9), at(max)]} wake={wake} label={`Speed, ${speedN(s.speedKmh, prefs)} ${speedU(prefs)}`}
+      text={speedN(s.speedKmh, prefs)} unit={speedU(prefs)} fig={0.165} win={0.165} />
   );
 }
 
 /** Current of the pack: zero at the top; to the right, red, the amperes drawn (to 1200); to the left, blue, the
    amperes recovered (to 200). The part of the band the drive mode allows is brighter. */
-export function AmpGauge({ s, size }: { s: VehicleState; size: number }) {
+export function AmpGauge({ s, size, wake }: { s: VehicleState; size: number; wake?: boolean }) {
   const out = -s.packA; //                              drawing is positive on the instrument
   const pos = (x: number) => HALF * Math.min(1, x / POWER_MAX_A), neg = (x: number) => -HALF * Math.min(1, x / REGEN_MAX_A);
   const a = out >= 0 ? pos(out) : neg(-out), shown = Math.round(Math.abs(out));
@@ -161,9 +206,8 @@ export function AmpGauge({ s, size }: { s: VehicleState; size: number }) {
   const word = shown === 0 ? 'at rest' : out > 0 ? 'power' : s.charger.status === 'charging' ? 'charging' : 'regeneration';
   return (
     <Dial size={size} scale={scale} zero={0} hi={Math.max(0, a)} lo={Math.min(0, a)} needle={a} needleColor={out < 0 ? COLD : HOT}
-      red={[pos(1050), pos(POWER_MAX_A)]} span={[neg(s.drive.regenA), pos(s.drive.powerA)]} label={`Current, ${shown} amperes, ${word}`}>
-      <Figure text={`${shown}`} unit="Amps" sign={shown === 0 ? undefined : out > 0 ? '+' : '−'} signColor={out > 0 ? HOT : COLD} size={size} />
-    </Dial>
+      red={[pos(1000), pos(POWER_MAX_A)]} span={[neg(s.drive.regenA), pos(s.drive.powerA)]} wake={wake} label={`Current, ${shown} amperes, ${word}`}
+      text={`${shown}`} unit="Amps" fig={0.14} win={0.205} sign={shown === 0 ? '' : out > 0 ? '+' : '−'} signColor={out > 0 ? HOT : COLD} />
   );
 }
 
@@ -184,8 +228,7 @@ export function ClimateGauge({ s, size }: { s: VehicleState; size: number }) {
   const acOn = cooling && k.airC !== null;
   return (
     <Dial size={size} scale={scale} zero={0} hi={cool} lo={heat} hiColor={COLD} loColor={HOT} needle={heating ? heat : cool} needleColor={heating ? HOT : cooling ? COLD : '#ffffff'} set
-      label={`Climate. ${heating ? `Heater level ${k.heat}` : cooling ? `A/C at ${k.acPowerPct} percent` : 'Off'}`}>
-      <Figure text={acOn ? deg(k.airC!, prefs) : heating ? `${k.heat}` : 'Off'} unit={acOn ? 'A/C air' : heating ? 'Heat' : 'Climate'} size={size} />
-    </Dial>
+      label={`Climate. ${heating ? `Heater level ${k.heat}` : cooling ? `A/C at ${k.acPowerPct} percent` : 'Off'}`}
+      text={acOn ? deg1(k.airC!, prefs) : heating ? `${k.heat}` : 'Off'} unit={acOn ? 'A/C air' : heating ? 'Heat' : 'Climate'} fig={0.135} win={0.185} />
   );
 }

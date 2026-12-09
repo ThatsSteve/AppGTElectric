@@ -12,8 +12,8 @@ import { radius, size } from './theme';
 /* The app's own marks, one hand: a 24 grid, a 1.3 line, round ends.
    Drive is the Totem steering wheel, three spokes each cut by a slot. Battery is the battery with the bolt: what
    is inside is the battery and its charging. Climate is the fan, the mark car makers' apps use for the climate
-   (Tesla, BMW, Porsche): it reads as air for the A/C and the heater alike. My car is the face of the GT, wide on
-   its wheels, its four round lamps. */
+   (Tesla, BMW, Porsche): it reads as air for the A/C and the heater alike. My car is the GT in profile, traced on
+   the photographs of the car: the long bonnet, the cabin set back, the fastback and its cut tail (round 15). */
 const BLADE = 'M12 10C11 7.6 11.2 3.3 14 2.8c2.7-.4 3.6 2.9 1.9 5-1 1.2-2.3 1.9-3.9 2.2z';
 const ICON: Record<string, (c: string) => ReactElement> = {
   index: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round">
@@ -25,10 +25,10 @@ const ICON: Record<string, (c: string) => ReactElement> = {
   climate: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
     <Path d={BLADE} /><Path d={BLADE} transform="rotate(120 12 12)" /><Path d={BLADE} transform="rotate(240 12 12)" />
     <Circle cx={12} cy={12} r={2} /></Svg>),
-  car: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
-    <Path d="M1.8 16.6v-3.3c0-1 .6-1.8 1.5-2.1l1.5-3.4c.4-.9 1.2-1.4 2.1-1.4h10.2c.9 0 1.7.5 2.1 1.4l1.5 3.4c.9.3 1.5 1.1 1.5 2.1v3.3z" />
-    <Circle cx={4.9} cy={13.6} r={1.2} /><Circle cx={7.8} cy={13.6} r={0.9} /><Circle cx={16.2} cy={13.6} r={0.9} /><Circle cx={19.1} cy={13.6} r={1.2} />
-    <Path d="M10.6 14.2h2.8M2.9 16.6v2.4h2.8v-2.4M18.3 16.6v2.4h2.8v-2.4" /></Svg>)
+  car: c => (<Svg width={30} height={26} viewBox="0.5 1 23 22" fill="none" stroke={c} strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M1.9 15.4V12.7C2.3 11.7 3.5 11.3 5 11.1C7 9.2 8.7 8.2 11 8.1H13.2C14.4 8.4 15.5 9.8 16.5 11.2L20.6 11.9C21.8 12.1 22.2 12.9 22.2 13.9V15.4H20.1A2.5 2.5 0 0 0 15.1 15.4H9.1A2.5 2.5 0 0 0 4.1 15.4Z" />
+    <Path d="M7.9 11C9 9.7 10.1 9.2 11.3 9.2H13C13.8 9.4 14.5 10.2 15.1 11ZM11.6 9.2V11" strokeWidth={1} />
+    <Circle cx={6.6} cy={15.6} r={1.7} /><Circle cx={17.6} cy={15.6} r={1.7} /></Svg>)
 };
 const LABEL: Record<string, string> = { index: 'Drive', charging: 'Battery', climate: 'Climate', car: 'My car' };
 
