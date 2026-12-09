@@ -2,9 +2,11 @@
    GT Electric (app/appunti/quadranti-originali-20261209.webp). The gauge is the disc of fine concentric lines, whole
    (owner, 9 December 2026, round 16): the figure stands at the centre of the foot, the lines start right round it
    and fill the half circle; they light up in colour from the zero to the reading, as a sector, with a thick needle
-   at its edge. The scale stands outside the lines: marks, long and short, then the numerals in DIN. Where the scale
-   ends the lines are red and red blocks stand between the white marks, never over them. The unit is under the
-   figure; a sign (current) stands above it.
+   at its edge. The scale stands outside the lines: marks, long and short, then the numerals in DIN. No red end of
+   scale (owner, round 17: the redline at the bottom right taken away), and no sign on the current: its colour says
+   whether the motor draws (red) or recovers (blue). The unit is under the figure.
+   The scale fills its box (round 17: the dials take all the width the phone gives): the widest numerals reach
+   within a few pixels of its sides.
    Speed: zero on the left. Current: zero at the top, red to the right for power, blue to the left for regeneration.
    Climate: red to the left for the heater, blue to the right for the A/C.
    tools/overlap.js checks on the rendered page that no numeral touches another, a mark or the lines, and that the
@@ -34,7 +36,7 @@ export const HALF = 90; // degrees each side of straight up; 0 is straight up, a
 const START = -HALF, SWEEP = 2 * HALF;
 /* The face, as fractions of the diameter, from the centre out: the hub where the figure stands, the disc of fine
    lines, the marks right outside it, the numerals outside the marks. tools/overlap.js uses the same numbers. */
-export const HUB = 0.205, LINE_OUT = 0.332, TICK_IN = 0.342, MAJOR = 0.034, MINOR = 0.018, NUM_IN = 0.386;
+export const HUB = 0.222, LINE_OUT = 0.358, TICK_IN = 0.369, MAJOR = 0.036, MINOR = 0.019, NUM_IN = 0.416;
 const numFs = (D: number) => Math.max(11, Math.round(D * 0.054));
 /** Height of a dial of diameter D: half the circle, then the line under it, where the two end numerals and the unit stand. */
 export const dialH = (D: number) => Math.round(D * 0.5 + numFs(D) * 1.3 + 8);
@@ -152,7 +154,9 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
         const end = Math.abs(m.a) > HALF - 4;
         const [px, py] = polar(R, D * NUM_IN + s * (w / 2) + co * (lh / 2), m.a);
         const ex = R + Math.sign(m.a) * D * (TICK_IN + MAJOR / 2);
-        const x = end ? Math.min(D - w / 2, Math.max(w / 2, ex)) : px, y = end ? R + 5 + lh / 2 : py;
+        /* on a small dial the numerals keep their smallest size (11 px) and could pass the side of the box: they are held
+           inside it, a pixel or two inward */
+        const x = end ? Math.min(D - w / 2, Math.max(w / 2, ex)) : Math.min(D - w / 2, Math.max(w / 2, px)), y = end ? R + 5 + lh / 2 : py;
         return (
           <View key={k} pointerEvents="none" style={{ position: 'absolute', left: x - w / 2 - 6, top: y - lh / 2, width: w + 12, height: lh, alignItems: 'center', justifyContent: 'center' }} importantForAccessibility="no-hide-descendants">
             <T v="value" testID="dial-num" style={{ fontFamily: font.din, fontSize: fs, lineHeight: lh }}>{m.t}</T>
@@ -181,7 +185,7 @@ export function SpeedGauge({ s, size, wake }: { s: VehicleState; size: number; w
   const at = (x: number) => START + SWEEP * Math.min(1, x / max);
   const scale: Mark[] = range(0, max, 10).map(x => ({ a: at(x), t: x % 20 === 0 ? `${x}` : undefined }));
   return (
-    <Dial size={size} scale={scale} hi={at(v)} needle={at(v)} red={[at(max * 0.9), at(max)]} wake={wake} label={`Speed, ${speedN(s.speedKmh, prefs)} ${speedU(prefs)}`}
+    <Dial size={size} scale={scale} hi={at(v)} needle={at(v)} wake={wake} label={`Speed, ${speedN(s.speedKmh, prefs)} ${speedU(prefs)}`}
       text={speedN(s.speedKmh, prefs)} unit={speedU(prefs)} fig={0.175} />
   );
 }
@@ -198,9 +202,8 @@ export function AmpGauge({ s, size, wake }: { s: VehicleState; size: number; wak
   ];
   const word = shown === 0 ? 'at rest' : out > 0 ? 'power' : s.charger.status === 'charging' ? 'charging' : 'regeneration';
   return (
-    <Dial size={size} scale={scale} zero={0} hi={Math.max(0, a)} lo={Math.min(0, a)} needle={a} needleColor={out < 0 ? COLD : HOT}
-      red={[pos(1000), pos(POWER_MAX_A)]} span={[neg(s.drive.regenA), pos(s.drive.powerA)]} wake={wake} label={`Current, ${shown} amperes, ${word}`}
-      text={`${shown}`} unit="Amps" fig={0.145} sign={shown === 0 ? undefined : out > 0 ? '+' : '−'} signColor={out > 0 ? HOT : COLD} />
+    <Dial size={size} scale={scale} zero={0} hi={Math.max(0, a)} lo={Math.min(0, a)} needle={a} needleColor={out < 0 ? COLD : HOT} span={[neg(s.drive.regenA), pos(s.drive.powerA)]} wake={wake} label={`Current, ${shown} amperes, ${word}`}
+      text={`${shown}`} unit="Amps" fig={0.145} />
   );
 }
 

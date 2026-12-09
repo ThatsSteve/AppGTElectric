@@ -17,7 +17,7 @@
     if (box.left < 0 || box.right > innerWidth) out.push(`dial ${d}: wider than the screen`);
     const nums = [...dial.querySelectorAll('[data-testid="dial-num"]')].map(e => ({ t: e.textContent, r: tight(e) }));
     const fig = dial.querySelector('[data-testid="dial-fig"]'), fr = fig && (fig.children.length ? fig.getBoundingClientRect() : tight(fig)); // a counter is measured by its box: its outgoing digits are clipped
-    const HUB = 0.205, TICK_IN = 0.342, MAJOR = 0.034;
+    const HUB = 0.222, TICK_IN = 0.369, MAJOR = 0.036;
     const cx = box.left + box.width / 2, cy = box.top + box.width / 2, band = box.width * (TICK_IN + MAJOR) - 0.5;
     if (fr) { const ink = fig.children.length ? fr : tight(fig), far = Math.hypot(Math.max(cx - ink.left, ink.right - cx), cy - (ink.top + ink.height * 0.16)); // the digits' ink starts about a sixth down their line box
       if (far > box.width * HUB + 0.5) out.push(`dial ${d}: the figure leaves the hub by ${Math.round(far - box.width * HUB)} px`); }

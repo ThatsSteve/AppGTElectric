@@ -13,6 +13,7 @@ import { AcKnob } from '../../ui/controls';
 import { deg1 } from '../../ui/format';
 import { tick } from '../../ui/haptics';
 import { usePrefs } from '../../ui/prefs';
+import { BINNACLE, useLook } from '../../ui/dash';
 import { ClimateGauge, dialH } from '../../ui/gauges';
 import { Group, Segmented, Stepper, T } from '../../ui/kit';
 import { Enter } from '../../ui/parts';
@@ -27,8 +28,11 @@ export default liveWhileInView(function Climate() {
   const { state: s, client } = useVehicle();
   const { width, height } = useWindowDimensions();
   const k = s.climate;
+  const look = useLook();
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  let D = Math.round(Math.min(col, 420));
+  /* the dial takes the whole width of the phone, a few pixels from its edges (round 17), with room for the binnacle
+     of the Dashboard graphic */
+  let D = Math.round(Math.min(width - 2 * (look.dash ? BINNACLE + space.s1 : space.s2), 440));
   while (D > 240 && dialH(D) > height - 600) D -= 2;
   /* the air the A/C would give at the power it is set to, shown dimmed while it is off */
   const airSet = AC_WARM_C - ((AC_WARM_C - AC_COLD_C) * k.acPowerPct) / 100;

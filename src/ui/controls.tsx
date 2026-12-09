@@ -148,19 +148,21 @@ function GateLetter({ on, text, fs, color, rest = 0.5, small = 0.4, bold }: { on
    the Totem at a glance). D N R in DIN, the gear engaged large: it is what is read while driving. Beside them the
    selector itself: its thick bar, upright, and the lever that crosses it and points at the gear engaged, both in
    the metal of the car. The lever slides from one gear to the next; the letters grow and shrink with it. */
-export function GearSlot({ gear, size: S, onPress }: { gear: Gear; size: number; onPress?: () => void }) {
+export function GearSlot({ gear, size: S0, onPress }: { gear: Gear; size: number; onPress?: () => void }) {
   const { c } = usePrefs();
   const trim = useSkin().trim;
-  const W = S + space.s3;
+  /* drawn at 0.86 of the room of the other controls (owner, round 17: "a little smaller"), centred in it, so the
+     three captions stay on one line */
+  const S = S0 * 0.86, W0 = S0 + space.s3, W = S + space.s3;
   const at = (g: Gear) => S * (0.2 + GEARS.indexOf(g) * 0.3);
   const y = useGlideTo(at(gear), 560);
   /* the lever is a T centred on the bar, as the handle on the plate of the car (assets/img/car/amelie/dsc1506.jpg:
      it stands out about as much on each side of the slot); owner, round 17: it leaned too far to the left */
   const lx = W * 0.23, bx = W * 0.68, bw = S * 0.17, hh = S * 0.14, hl = S * 0.26, hr = S * 0.26, lw = S * 0.5;
   return (
-    <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: W }} accessible
+    <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: W0 }} accessible
       accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Gear, ${GEAR_NAME[gear]}`}>
-      <View style={{ width: W, height: S }}>
+      <View style={{ width: W, height: S, marginVertical: (S0 - S) / 2 }}>
         {GEARS.map(g => (
           <View key={g} pointerEvents="none" style={{ position: 'absolute', left: lx - lw / 2, width: lw, top: at(g) - S * 0.26, height: S * 0.52, alignItems: 'center', justifyContent: 'center' }}>
             <GateLetter bold on={g === gear} text={g} fs={S * 0.46} color={c.fg} rest={0.42} small={0.4} />

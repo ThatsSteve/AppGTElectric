@@ -42,8 +42,14 @@ export default liveWhileInView(function Drive() {
   const short = room < 470;
   const gap = short ? space.s2 : space.s4;
   const K = Math.round(Math.min(124, (col - 2 * space.s3) * (short ? 0.23 : 0.3))); // three controls across, as large as the column allows
-  const fixed = gap + space.s5 + gap + K + 36 + (look.dash ? BINNACLE + plateTop + plateFoot + 2 * 2 : 0);
-  let D = Math.round(Math.min(col, 400));
+  /* between the two dials: the box of each already holds air above its top numeral and under its unit, so a small
+     step is enough; what it saves goes to the size of the dials (round 17) */
+  const between = space.s2;
+  const fixed = gap + between + gap + K + 36 + (look.dash ? BINNACLE + plateTop + plateFoot + 2 * 2 : 0);
+  /* the dials take the whole width of the phone, a few pixels from its edges (round 17), beyond the margin of the
+     text; in the Dashboard graphic their binnacle stands 8 px out of them, so they leave room for it */
+  const edge = look.dash ? BINNACLE + space.s1 : space.s2;
+  let D = Math.round(Math.min(width - 2 * edge, 440));
   while (D > 150 && 2 * dialH(D) + fixed > room) D -= 2;
   /* what is left over on a tall phone opens the dashboard up evenly, so it reaches the keys */
   const air = Math.max(0, Math.min(28, (room - 2 * dialH(D) - fixed) / 4));
@@ -59,7 +65,7 @@ export default liveWhileInView(function Drive() {
       <View style={{ paddingTop: air + (look.dash ? BINNACLE : 0) }}>
         <Animated.View style={{ opacity: wake.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }}>
           <Enter index={0}><SpeedGauge s={s} size={D} wake={s.on} /></Enter>
-          <View style={{ height: space.s5 + air }} />
+          <View style={{ height: between + air }} />
           <Enter index={1}><AmpGauge s={s} size={D} wake={s.on} /></Enter>
         </Animated.View>
         <Enter index={2} style={[{ marginTop: gap + air, marginBottom: gap + air }, look.dash ? { borderRadius: 18, paddingTop: plateTop, paddingBottom: plateFoot, paddingHorizontal: 3, ...look.plate(2) } : null]}>

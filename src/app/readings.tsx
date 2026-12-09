@@ -45,7 +45,7 @@ export default function Readings() {
       <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.margin, paddingTop: space.s2, paddingBottom: space.s5, gap: space.s5 }}>
         <View style={{ flexDirection: 'row' }}>
           <Lead grow text={speedN(s.speedKmh, prefs)} under={speedU(prefs)} fs={84} />
-          <Lead grow text={`${shown}`} under="Amps" fs={84} sign={shown === 0 ? undefined : out > 0 ? '+' : '−'} color={shown === 0 ? undefined : out > 0 ? HOT : COLD} />
+          <Lead grow text={`${shown}`} under="Amps" fs={84} color={shown === 0 ? undefined : out > 0 ? HOT : COLD} />
         </View>
         <View style={{ flexDirection: 'row' }}>
           <Lead grow text={s.gear} under={GEAR_NAME[s.gear]} fs={48} />
