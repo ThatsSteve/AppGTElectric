@@ -10,7 +10,7 @@ import { DataRow, Group, Section, Segmented, SwitchRow, T } from '../ui/kit';
 import { OnPhoto, Prefs, usePrefs } from '../ui/prefs';
 import { skinOf } from '../ui/skin';
 import { font, radius, size, space, textSizes } from '../ui/theme';
-import { CARS, CarId, Use, Weather } from '../vehicle/simulated';
+import { CARS, CarId, Use } from '../vehicle/simulated';
 import { modeName } from '../ui/format';
 import { ACCESS, useVehicle } from '../vehicle/VehicleProvider';
 
@@ -19,7 +19,6 @@ export default function Settings() {
   const { state: s, client } = useVehicle();
   const insets = useSafeAreaInsets();
   const [speed, setSpeed] = useState(client.speed);
-  const [weather, setWeather] = useState<Weather>(client.demoWeather);
   const [use, setUse] = useState<Use>(client.demoUse);
   const close = () => { tick(); router.canGoBack() ? router.back() : router.replace('/'); };
   const notify = (p: Partial<Prefs['notify']>) => set({ notify: { ...prefs.notify, ...p } });
@@ -36,13 +35,13 @@ export default function Settings() {
         <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center' }}>
           {ACCESS.kind === 'test' ? (
             <Section style={{ marginTop: space.s4 }} title="Your car" note="Test access: every car. An owner's app is linked to the chassis number of their car and opens that car only.">
-              <View accessibilityRole="radiogroup" accessibilityLabel="Car" style={{ flexDirection: 'row', gap: space.s3 }}>
+              <View accessibilityRole="radiogroup" accessibilityLabel="Car" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s3 }}>
                 {ACCESS.cars.map(id => <CarCard key={id} id={id} on={s.car.id === id} onPress={() => { thud(); client.demoSetCar(id); }} />)}
               </View>
             </Section>
           ) : (
             <Section style={{ marginTop: space.s4 }} title="Your car">
-              <Group><DataRow label={s.car.name} value={s.car.chassis} /></Group>
+              <Group><DataRow label={s.car.name} value={s.car.chassis} /><DataRow label="Owner" value={s.car.owner} /></Group>
             </Section>
           )}
 
@@ -80,14 +79,14 @@ export default function Settings() {
             </Group>
           </Section>
 
-          <Section title="Demonstration" note="The readings come from a model of the car: drive cycle, charging curve, cell voltage. They stand in for the car's live signals. On the real car each of these is decided in the car.">
+          <Section title="Demonstration" note="The readings come from a model of the car: drive cycle, charging curve, cell voltage. They stand in for the car's live signals. On the real car each of these happens in the car.">
             <Group>
               <View style={{ padding: space.s3, gap: space.s3 }}>
                 <Segmented label="State of the car" value={use} onChange={v => { client.demoSetUse(v); setUse(v); }} options={[['driving', 'Driving'], ['charging', 'Charging'], ['plugged', 'Plugged'], ['parked', 'Parked']] as const} />
+                <Segmented label="Gear" value={s.gear} onChange={v => client.demoSetGear(v)} options={[['D', 'Drive'], ['N', 'Neutral'], ['R', 'Reverse']] as const} />
                 <Segmented label="Drive mode" value={s.drive.mode} onChange={v => client.demoSetMode(v)} options={[['dynamic', 'Dynamic'], ['normal', 'Normal'], ['efficiency', 'Efficiency']] as const} />
                 <Segmented label="Charger" value={s.charger.source ?? 'ac'} onChange={v => client.demoSetSource(v)} options={[['ac', 'Home, AC'], ['dc', 'Fast, DC']] as const} />
                 <Segmented label="Connector pin" value={client.demoPinError ? 'error' : 'car'} onChange={v => client.demoSetPinError(v === 'error')} options={[['car', 'As the car reports'], ['error', 'Error']] as const} />
-                <Segmented label="Climate" value={weather} onChange={v => { client.demoSetWeather(v); setWeather(v); }} options={[['cold', 'Heater'], ['cool', 'Both'], ['hot', 'A/C']] as const} />
                 <Segmented label="Time while standing" value={speed} onChange={v => { client.speed = v; setSpeed(v); }} options={[[1, 'Real'], [60, '60 times'], [600, '600 times']] as const} />
               </View>
             </Group>
@@ -96,7 +95,7 @@ export default function Settings() {
             <Group>
               <DataRow label="Model" value="GT Electric" />
               <DataRow label="Battery" value={`${s.capacityKwh}`} unit="kWh" />
-              <DataRow label="Version" value="1.2" />
+              <DataRow label="Version" value="1.3" />
             </Group>
           </Section>
         </View>
@@ -130,7 +129,7 @@ function CarCard({ id, on, onPress }: { id: CarId; on: boolean; onPress: () => v
   }, [on]);
   const to = (v: number) => (reduceMotion ? null : Animated.spring(press, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 8 : 0 }).start());
   return (
-    <Animated.View style={{ flex: 1, transform: [{ scale: press }] }}>
+    <Animated.View style={{ flexGrow: 1, flexBasis: '45%', transform: [{ scale: press }] }}>
       <Pressable onPress={onPress} onPressIn={() => to(0.97)} onPressOut={() => to(1)}
         accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${car.name}, ${car.chassis}, ${car.paint}`}>
         <Animated.View style={{ borderRadius: radius.group, padding: 3, borderWidth: 2, borderColor: sel.interpolate({ inputRange: [0, 1], outputRange: ['rgba(0,0,0,0)', c.fg] }) }}>

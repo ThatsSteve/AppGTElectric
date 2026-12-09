@@ -55,27 +55,32 @@ export function current(s: VehicleState) {
   return 'resting';
 }
 
-/** What the climate switches are set to, in words. */
+/** What the climate is set to, in words. */
 export function climateLine(s: VehicleState, p: Prefs) {
-  const k = s.climate, t = deg(k.targetC, p);
-  if (k.heater && k.ac) return `Heater and A/C on, set to ${t}`;
-  if (k.heater) return `Heater on, set to ${t}`;
-  if (k.ac) return `A/C on at ${k.acPowerPct}%, set to ${t}`;
-  return 'Heater and A/C off';
+  const k = s.climate, ac = k.ac && k.airC !== null ? `A/C at ${k.acPowerPct}%, air at ${deg(k.airC, p)}` : '';
+  if (k.heat && ac) return `Heater on level ${k.heat}, ${ac}`;
+  if (k.heat) return `Heater on level ${k.heat}`;
+  return ac || 'Heater and A/C off';
 }
 
-/** The line under the car's name on Overview: a greeting for the hour and what the car is doing for its owner,
-   said warmly and briefly. The figures say the rest. */
-export function welcome(s: VehicleState, now = new Date()) {
+/** The greeting for the hour, with the owner's name. */
+export function greeting(s: VehicleState, now = new Date()) {
   const h = now.getHours();
-  const g = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
-  const line =
-    driving(s) ? 'Enjoy the drive' :
+  return `${h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'}, ${s.car.owner}`;
+}
+/** What the car is doing for its owner, said warmly and briefly. */
+export function welcome(s: VehicleState) {
+  return driving(s) ? 'Enjoy the drive' :
     s.charger.status === 'charging' ? 'Charging for your next drive' :
     full(s) ? 'Full and ready when you are' :
     s.soc < 20 ? 'Time for a charge, whenever suits you' :
     'Ready when you are';
-  return `${g}. ${line}`;
+}
+/** The state of the car in one short line, for the top of Drive. */
+export function driveLine(s: VehicleState) {
+  if (s.charger.status === 'charging') return 'Charging';
+  if (!s.on) return 'Car off';
+  return s.gear === 'N' ? 'Car ready, in neutral' : s.gear === 'R' ? 'In reverse' : `${modeName(s)} mode`;
 }
 
 export function flow(s: VehicleState) {

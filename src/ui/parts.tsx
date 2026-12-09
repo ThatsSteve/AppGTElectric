@@ -1,10 +1,12 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Modal, Platform, Pressable, StyleProp, View, ViewStyle } from 'react-native';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { NATIVE } from './haptics';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { NATIVE, tick } from './haptics';
 import { Button, Roll, T } from './kit';
 import { usePrefs } from './prefs';
-import { font, radius, space, type } from './theme';
+import { font, radius, size, space, type } from './theme';
 
 /** The one large figure of a screen, with its companion on the right: a figure with its label, or any element (aside). */
 export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value: string; unit: string; side?: string; sideLabel?: string; aside?: ReactNode; countUp?: boolean }) {
@@ -86,5 +88,21 @@ export function AskProvider({ children }: { children: ReactNode }) {
         </Pressable>
       </Modal>
     </AskCtx.Provider>
+  );
+}
+
+/** The head of a screen that opens over the others: its name in the middle, the close button top right. */
+export function ModalHead({ title }: { title: string }) {
+  const { c } = usePrefs();
+  const insets = useSafeAreaInsets();
+  const top = Math.max(insets.top, space.s3);
+  return (
+    <View style={{ paddingTop: top, height: top + size.topBar, justifyContent: 'center', alignItems: 'center' }}>
+      <T v="body" accessibilityRole="header">{title}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={6} onPress={() => { tick(); router.canGoBack() ? router.back() : router.replace('/'); }}
+        style={({ pressed }) => ({ position: 'absolute', right: space.s3, bottom: (size.topBar - size.hit) / 2, width: size.hit, height: size.hit, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.fill : c.fill2 })}>
+        <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={c.fg} strokeWidth={1.4} strokeLinecap="round" /></Svg>
+      </Pressable>
+    </View>
   );
 }

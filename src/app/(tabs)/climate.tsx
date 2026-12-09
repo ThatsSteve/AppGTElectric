@@ -1,49 +1,48 @@
-/* Climate, as it is set on the car's own dashboard, read only. The stage is the climate plate of the car, a
-   render of the real part: the temperature knob on its arc, the fan knob on its marks, the A/C lever in the
-   position the car reports. Under the stage, the power of the A/C and the same facts in words. The climate is set
-   in the car: the app shows it, it sends nothing. */
+/* Climate, commanded from the app (owner, 9 December 2026). One porthole: red to the left for the heater, blue to
+   the right for the A/C, in the middle the air the A/C gives (25° at no power, 16° at full power) or the level of
+   the heater. Under it the three controls: heater off, 1 or 2; A/C on or off; power of the A/C. */
 import { useWindowDimensions, View } from 'react-native';
-import { climateLine, deg } from '../../ui/format';
-import { DataRow, Group, Roll, Section, Share, T } from '../../ui/kit';
-import { ClimatePlate } from '../../ui/cad';
+import { climateLine } from '../../ui/format';
+import { ClimateGauge } from '../../ui/gauges';
+import { Group, Segmented, Stepper, SwitchRow, T } from '../../ui/kit';
 import { Stage } from '../../ui/parts';
 import { OnPhoto, usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { size, space } from '../../ui/theme';
-import { TARGET_MAX, TARGET_MIN } from '../../vehicle/types';
+import { Heat } from '../../vehicle/types';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
+const AC_STEP = 5;
+
 export default liveWhileInView(function Climate() {
-  const { state: s } = useVehicle();
+  const { state: s, client } = useVehicle();
   const { prefs } = usePrefs();
   const { width } = useWindowDimensions();
   const k = s.climate;
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
-  const W = Math.min(col - 2 * space.s2, 640);
+  const D = Math.round(Math.min(300, col * 0.8));
 
   return (
     <Screen title="Climate" lead={climateLine(s, prefs)}>
       <OnPhoto>
-      <Stage style={{ marginTop: space.s5 }}>
-        <View style={{ alignItems: 'center', paddingTop: space.s4 }}>
-          <ClimatePlate width={W} temp={k.targetC} tempMin={TARGET_MIN} tempMax={TARGET_MAX} ac={k.ac} fanPct={k.ac ? k.acPowerPct : 0} tempWord={deg(k.targetC, prefs)} />
-        </View>
-        <View style={{ alignItems: 'center', marginTop: space.s4, marginBottom: space.s5 }}>
-          <Roll value={deg(k.targetC, prefs)} v="fig" />
-          <T v="sub">Touch the knobs and the lever, as in the car</T>
-        </View>
-      </Stage>
+        <Stage style={{ marginTop: space.s2 }}>
+          <View style={{ paddingVertical: space.s4 }}><ClimateGauge s={s} size={D} /></View>
+        </Stage>
       </OnPhoto>
 
-      <Section title="As set in the car"
-        note="The heater warms the cabin to the temperature on the knob. The A/C cools and dries the air at the power shown, also while the heater works, so the glass stays clear. The climate is set from the dashboard or from here, and the car runs it while it is on.">
-        <Group>
-          <DataRow label="Heater" value={k.heater ? 'On' : 'Off'} />
-          <DataRow label="A/C" value={k.ac ? 'On' : 'Off'} />
-          <DataRow label="Temperature" value={deg(k.targetC, prefs)} />
-          <Share label="A/C power" pct={k.acPowerPct} />
-        </Group>
-      </Section>
+      <Group style={{ marginTop: space.s3 }}>
+        <View style={{ padding: space.s3, gap: space.s2 }}>
+          <T style={{ marginLeft: space.s1 }}>Heater</T>
+          <Segmented label="Heater" value={k.heat} onChange={v => client.setHeat(v as Heat)} options={[[0, 'Off'], [1, '1'], [2, '2']] as const} />
+        </View>
+        <SwitchRow label="A/C" on={k.ac} onChange={v => client.setAc(v)} />
+        <View style={{ opacity: k.ac ? 1 : 0.45 }}>
+          <T style={{ marginHorizontal: space.margin, marginTop: space.s3 }}>A/C power</T>
+          <Stepper label="A/C power" value={`${k.acPowerPct}`} unit="%" canDown={k.ac && k.acPowerPct > 0} canUp={k.ac && k.acPowerPct < 100}
+            onStep={d => client.setAcPower(k.acPowerPct + d * AC_STEP)} />
+        </View>
+      </Group>
+      <T v="foot" style={{ marginTop: space.s2, marginHorizontal: space.margin }}>The car runs the climate while it is on.</T>
     </Screen>
   );
-})
+});

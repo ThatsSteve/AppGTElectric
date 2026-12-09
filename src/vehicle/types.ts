@@ -1,4 +1,5 @@
-/* The contract between the app and the car. The app only reads: it sends no command to the car.
+/* The contract between the app and the car. The app reads the car and commands two things only (owner, 9 December
+   2026): the climate, and the power and regeneration of the Dynamic and Normal modes. Everything else is read only.
    The screens read only VehicleState. To connect the real car, write a gateway client that implements
    VehicleClient; nothing else in the app changes.
    Every field is a signal the car's gateway gives (list agreed with the owner on 7 December 2026, from Revive's
@@ -9,15 +10,15 @@
 export type Gear = 'R' | 'N' | 'D';
 /** State of the pin that holds the charging connector in the socket. */
 export type Pin = 'locked' | 'unlocked' | 'error';
-/** Drive modes. In Dynamic and Normal power and regeneration are fixed by the car; in Advanced Efficiency the
-   driver sets both from the car. */
+/** Drive modes, chosen in the car. In Dynamic and Normal the owner sets power and regeneration from the app;
+   Advanced Efficiency is managed by the car. */
 export type DriveMode = 'dynamic' | 'normal' | 'efficiency';
 export type PlugState = 'unplugged' | 'plugged' | 'charging';
 export type ChargeSource = 'ac' | 'dc';
 
 export interface VehicleState {
   /** Identity of the car, chosen by chassis number. An owner's account is linked to one car only. */
-  car: { id: string; name: string; chassis: string; paint: string };
+  car: { id: string; name: string; chassis: string; paint: string; /** The owner's name, from Totem's records. */ owner: string };
 
   /* ---------- driving ---------- */
   /** The car is switched on with its start button (high voltage on). */
@@ -26,15 +27,24 @@ export interface VehicleState {
   speedKmh: number;
   drive: {
     mode: DriveMode;
-    /** Share of the motor's power the mode allows, 0 to 100. */
-    powerPct: number;
-    /** Strength of regeneration when the pedal is released, 0 to 100. */
-    regenPct: number;
+    /** Current the mode in use lets the motor draw, A, and recover when slowing, A. */
+    powerA: number;
+    regenA: number;
+    /** What each mode is set to. Dynamic and Normal are set from the app. */
+    limits: Record<DriveMode, Limits>;
   };
+  /** The 400 V stop button of the car: on while the high voltage is on. Read only. */
+  hv: boolean;
+  /** Temperature of the motor, °C. */
+  motorC: number;
+  /** Voltage of the 12 V service battery, V. */
+  auxV: number;
 
   /* ---------- battery ---------- */
   /** State of charge, 0 to 100. */
   soc: number;
+  /** Temperature of the pack, °C. */
+  batteryC: number;
   /** Pack voltage, V. */
   packV: number;
   /** Insulation resistance of the high-voltage system measured by the motor's controller, kilohm. */
@@ -54,6 +64,9 @@ export interface VehicleState {
     status: PlugState;
     /** The pin that holds the connector: locked, unlocked or in error. */
     pin: Pin;
+    /** The single phase on-board charger and the CCS fast charger: each is on while it charges. */
+    single: boolean;
+    ccs: boolean;
     /** Alternating current (Type 2) or direct current (CCS); null when unplugged. */
     source: ChargeSource | null;
     /** Charging power, kW. */
@@ -64,14 +77,15 @@ export interface VehicleState {
     addedKwh: number;
   };
 
-  /* ---------- climate: the switches of the dashboard ---------- */
+  /* ---------- climate: set in the car or from the app ---------- */
   climate: {
-    heater: boolean;
+    /** Heater: off, level 1 or level 2. */
+    heat: Heat;
     ac: boolean;
-    /** Temperature set on the knob, °C. */
-    targetC: number;
     /** Power of the air conditioning, 0 to 100. */
     acPowerPct: number;
+    /** Temperature of the air the A/C gives at that power, °C (derived: 25° at 0%, 16° at 100%); null with the A/C off. */
+    airC: number | null;
   };
 
   /** Next service with the atelier, from Totem's own records (not from the car), or null if not known. */
@@ -90,11 +104,23 @@ export interface VehicleState {
 export interface VehicleClient {
   getState(): VehicleState;
   subscribe(listener: (state: VehicleState) => void): () => void;
+  /* ---------- the commands the app sends ---------- */
+  setHeat(level: Heat): void;
+  setAc(on: boolean): void;
+  setAcPower(pct: number): void;
+  /** Power (POWER_MIN_A to POWER_MAX_A) and regeneration (0 to REGEN_MAX_A) of Dynamic or Normal. */
+  setLimits(mode: 'dynamic' | 'normal', limits: Partial<Limits>): void;
 }
 
-export const TARGET_MIN = 16;
-export const TARGET_MAX = 28;
+export type Heat = 0 | 1 | 2;
+export type Limits = { powerA: number; regenA: number };
 export const MODE_NAME: Record<DriveMode, string> = { dynamic: 'Dynamic', normal: 'Normal', efficiency: 'Advanced Efficiency' };
-/** Scale of the pack current (owner, 8 December 2026): up to 1100 A drawn in Dynamic, up to 200 A of regeneration. */
-export const POWER_MAX_A = 1100;
+/** Scale of the pack current (owner, 9 December 2026): power from 300 to 1200 A, regeneration from 0 to 200 A. */
+export const POWER_MIN_A = 300;
+export const POWER_MAX_A = 1200;
 export const REGEN_MAX_A = 200;
+/** Air of the A/C (owner, 9 December 2026): 16° at full power; 25° at no power, from the owner's sketch. */
+export const AC_WARM_C = 25;
+export const AC_COLD_C = 16;
+/** End of the speedometer's scale, km/h: assumed, to confirm with Totem. */
+export const SPEED_MAX_KMH = 240;

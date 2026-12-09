@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useVehicle } from '../vehicle/VehicleProvider';
 import { NATIVE, thud, tick } from './haptics';
 import { usePrefs } from './prefs';
-import { CARBON, CONTROL, skinOf } from './skin';
+import { CONTROL, skinOf } from './skin';
 import { font, radius, size, space, type } from './theme';
 
 /* ---------- text: three voices with fixed roles ---------- */
@@ -236,17 +236,6 @@ export function Toggle({ on, size: H = size.toggleH, sheet }: { on: boolean; siz
   );
 }
 
-/** A ground of carbon fibre twill, light or dark with the theme: the ground of technical readings. */
-export function Carbon({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { scheme } = usePrefs();
-  return (
-    <View style={[{ borderRadius: radius.group, overflow: 'hidden' }, style]}>
-      <Image source={CARBON[scheme]} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
-      {children}
-    </View>
-  );
-}
-
 export function SwitchRow({ label, detail, on, onChange }: { label: string; detail?: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <Row label={label} detail={detail} role="switch" minH={76} onPress={() => { thud(); onChange(!on); }}
@@ -258,7 +247,7 @@ export function SwitchRow({ label, detail, on, onChange }: { label: string; deta
 }
 
 /* ---------- the level of the battery: read only, as the car reports it ---------- */
-export function Level({ soc, charging, fromZero }: { soc: number; charging: boolean; fromZero?: boolean }) {
+export function Level({ soc, charging, fromZero, scale = true }: { soc: number; charging: boolean; fromZero?: boolean; scale?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const [w, setW] = useState(0);
   const fill = useRef(new Animated.Value(fromZero && !reduceMotion ? 0 : soc)).current;
@@ -286,9 +275,11 @@ export function Level({ soc, charging, fromZero }: { soc: number; charging: bool
           ) : null}
         </Animated.View>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s2 }} importantForAccessibility="no-hide-descendants">
-        <T v="caption">0</T><T v="caption">50</T><T v="caption">100%</T>
-      </View>
+      {scale ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s2 }} importantForAccessibility="no-hide-descendants">
+          <T v="caption">0</T><T v="caption">50</T><T v="caption">100%</T>
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -19,6 +19,7 @@ function Shell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal', contentStyle: { backgroundColor: c.bg } }} />
+          <Stack.Screen name="modes" options={{ presentation: 'modal', contentStyle: { backgroundColor: c.bg } }} />
         </Stack>
       </AskProvider>
     </View>

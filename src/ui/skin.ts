@@ -13,12 +13,15 @@ export type Skin = {
   /** The photographs of the car's own shoot, portraits 2:3, kept whole (tools/build_gallery.py). */
   gallery: Photo[];
   hero: any; heroW: number; heroH: number;
+  /** The interior, where a photograph free of other marks exists. */
   /** Where the car sits in the hero photograph, as a fraction of its width and height: kept in view on any screen. */
   focus: { x: number; y: number; top: number; bottom: number };
-  interior: any;
+  interior: any | null;
   interiorText: string;
+  /** The metal of the car's controls: which set of rendered parts (finish), its name and its colour for the drawn controls. */
   finish: Finish;
   finishText: string;
+  trim: string;
 };
 
 export const SKIN: Record<string, Skin> = {
@@ -39,7 +42,7 @@ export const SKIN: Record<string, Skin> = {
     focus: { x: 0.5, y: 0.64, top: 0.55, bottom: 0.74 },
     interior: require('../../assets/img/interior-amelie.jpg'),
     interiorText: 'Cognac leather, houndstooth wool and herringbone carbon',
-    finish: 'bronze', finishText: 'Copper bronze'
+    finish: 'bronze', finishText: 'Copper bronze', trim: '#a8704f'
   },
   zeal01: {
     open: require('../../assets/img/open-zeal01.jpg'),
@@ -58,7 +61,35 @@ export const SKIN: Record<string, Skin> = {
     focus: { x: 0.5, y: 0.62, top: 0.53, bottom: 0.71 },
     interior: require('../../assets/img/interior-zeal01.jpg'),
     interiorText: 'Ivory leather, blue and grey houndstooth wool',
-    finish: 'gold', finishText: 'Light bronze'
+    finish: 'gold', finishText: 'Light bronze', trim: '#c4a572'
+  },
+  /* Gaia and Armonia: photographs from the site (redesignSito-v5/assets/img, Lorenzo Marzola at Villa Erba 2025 and
+     Elia Marcon at Villa Erba 2024), the views where only the cloverleaf shows. Metal read from the photographs: to confirm. */
+  gaia: {
+    open: require('../../assets/img/open-gaia.jpg'),
+    openAlt: 'Gaia seen from the rear three-quarter, on gravel under the trees of Villa Erba',
+    gallery: [
+      { src: require('../../assets/img/gallery/gaia-1.jpg'), alt: 'Gaia from the rear three-quarter, under the trees' },
+      { src: require('../../assets/img/gallery/gaia-2.jpg'), alt: 'Checker carbon and houndstooth wool on the door' },
+      { src: require('../../assets/img/gallery/gaia-3.jpg'), alt: 'The bronze window switches on the door' }
+    ],
+    hero: require('../../assets/img/hero-gaia.jpg'), heroW: 1200, heroH: 1500,
+    focus: { x: 0.5, y: 0.6, top: 0.5, bottom: 0.72 },
+    interior: require('../../assets/img/interior-gaia.jpg'),
+    interiorText: 'Tan leather, houndstooth wool and checker carbon',
+    finish: 'bronze', finishText: 'Satin bronze', trim: '#b58b62'
+  },
+  armonia: {
+    open: require('../../assets/img/open-armonia.jpg'),
+    openAlt: 'Armonia in profile on the steps of Villa Erba',
+    gallery: [
+      { src: require('../../assets/img/gallery/armonia-1.jpg'), alt: 'Armonia in profile before the facade of Villa Erba' }
+    ],
+    hero: require('../../assets/img/hero-armonia.jpg'), heroW: 1200, heroH: 1500,
+    focus: { x: 0.5, y: 0.62, top: 0.55, bottom: 0.7 },
+    interior: null,
+    interiorText: 'First-grade tan leather and carbon fibre',
+    finish: 'gold', finishText: 'Satin champagne', trim: '#cdbfa3'
   }
 };
 
