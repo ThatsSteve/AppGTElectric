@@ -15,7 +15,7 @@ import { PowerChart } from '../../ui/Chart';
 import { BatteryBar, Disclosure, Notice } from '../../ui/controls';
 import { deg, dur, fix } from '../../ui/format';
 import { HOT } from '../../ui/gauges';
-import { Bolt, Cells, ChargePort, Lamp, StopButton, Thermo } from '../../ui/glyphs';
+import { Bolt, Cells, ChargeLock, ChargePort, Lamp, StopButton, Thermo } from '../../ui/glyphs';
 import { Enter } from '../../ui/parts';
 import { tick } from '../../ui/haptics';
 import { Chevron, DataRow, Group, Row, Section, T } from '../../ui/kit';
@@ -79,17 +79,22 @@ export default liveWhileInView(function Charging() {
   };
 
   return (
-    <Screen title="Battery" dock={<BatteryBar soc={s.soc} charging={charging} />}>
+    <Screen title="Battery" dock={<BatteryBar soc={s.soc} charging={charging} />}
+      dockNote={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s2 }} accessible accessibilityLabel={`Charging cable, ${plugWord}`}>
+          <ChargePort size={30} state={charging ? 'charging' : plugged ? 'plugged' : 'unplugged'} />
+          <T v="body" lines={1}>{plugWord}</T>
+        </View>
+      }>
       <Enter index={0}>
         <Pressable disabled={!sim} onPress={() => { tick(); cyclePlug(); }} accessibilityRole={sim ? 'button' : undefined}
-          accessibilityLabel={`Charger lock, ${lockWord}. ${plugWord}. ${advice[0]}`} accessibilityHint={sim ? 'Test: shows the next state' : undefined}
+          accessibilityLabel={`Charger lock, ${lockWord}. ${advice[0]}`} accessibilityHint={sim ? 'Test: shows the next state' : undefined}
           style={{ backgroundColor: c.group, borderRadius: radius.group, paddingTop: space.s5, paddingHorizontal: space.s2, borderWidth: 1.5, borderColor: lock === 'error' ? HOT : 'transparent' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s5, paddingHorizontal: space.s3 }}>
-            <ChargePort state={lock === 'error' ? 'error' : charging ? 'charging' : plugged ? 'plugged' : 'unplugged'} />
+            <ChargeLock state={lock} charging={charging} size={96} />
             <View style={{ flex: 1 }}>
               <T v="sub">Charger lock</T>
-              <T v="name" lines={1} style={{ fontSize: 36, lineHeight: 42, color: lock === 'error' ? HOT : undefined }}>{lockWord}</T>
-              <T v="sub" tone="fg" lines={1} style={{ marginTop: 2 }}>{plugWord}</T>
+              <T v="name" lines={1} style={{ fontSize: 40, lineHeight: 46, color: lock === 'error' ? HOT : undefined }}>{lockWord}</T>
             </View>
           </View>
           <View style={{ height: 76, justifyContent: 'center', marginTop: space.s2 }}><Notice now={advice[1]} text={advice[0]} /></View>

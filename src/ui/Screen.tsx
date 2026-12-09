@@ -20,11 +20,15 @@ type Props = {
   tight?: boolean;
   /** What stays in view above the tab bar, in the same place on every screen that has it: the battery. */
   dock?: ReactNode;
+  /** A line above the battery, in the same band (Battery: whether the cable is plugged in). The battery itself stays
+     where it is on every screen; the line stands over it. */
+  dockNote?: ReactNode;
   /** A light behind the whole screen (Drive): with it the screen has no band behind the battery, the light shows through. */
   backdrop?: ReactNode;
 };
 
-export function Screen({ title, lead, children, scrollRef, head, tight, dock, backdrop }: Props) {
+const NOTE = 36; // height of the line above the battery
+export function Screen({ title, lead, children, scrollRef, head, tight, dock, dockNote, backdrop }: Props) {
   const { c, reduceMotion } = usePrefs();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
@@ -43,7 +47,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, ba
       {backdrop}
       <Animated.ScrollView ref={scrollRef as any} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}
-        contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (dock ? size.dock + space.s2 : 0) + (tight ? space.s6 : space.s9) }}>
+        contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (dock ? size.dock + space.s2 + (dockNote ? NOTE : 0) : 0) + (tight ? space.s6 : space.s9) }}>
         <Animated.View style={{ width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin, opacity: focus,
           transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
           {head ?? (
@@ -59,7 +63,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, ba
       {dock ? (
         /* the battery: a band across the whole screen, on the ground of the screen down to the bottom edge, so the
            tab bar floats on it; what scrolls under it fades out above */
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(10, insets.bottom - 6) + size.tabBar + space.s2 + size.dock }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(10, insets.bottom - 6) + size.tabBar + space.s2 + size.dock + (dockNote ? NOTE : 0) }}>
           {backdrop ? null : (
             <>
               <Svg width="100%" height={space.s6} style={{ position: 'absolute', left: 0, right: 0, top: -space.s6 }} pointerEvents="none">
@@ -69,6 +73,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, ba
               <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }} />
             </>
           )}
+          {dockNote ? <View style={{ height: NOTE, justifyContent: 'flex-end', width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin }}>{dockNote}</View> : null}
           <View style={{ height: size.dock, justifyContent: 'center', width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin }}>{dock}</View>
         </View>
       ) : null}

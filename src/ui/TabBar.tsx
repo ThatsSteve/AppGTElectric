@@ -21,7 +21,7 @@ const ICON: Record<string, (c: string) => ReactElement> = {
     <Path d="M3.6 10.8h6.2M3.6 13.2h6.2M14.2 10.8h6.2M14.2 13.2h6.2M10.8 14.2v6.3M13.2 14.2v6.3" /></Svg>),
   charging: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
     <Rect x={2.6} y={7.2} width={16.6} height={9.6} rx={2.2} /><Path d="M21.4 10.6v2.8" />
-    <Path d="M11.9 8.9 9.2 12.3h2.9l-.9 2.8 2.8-3.5h-2.9z" fill={c} /></Svg>),
+    <Path d="M11.6 8.5 8.4 12.4h2.7l-1 3.1 3.3-3.9h-2.7z" fill={c} stroke="none" /></Svg>),
   climate: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
     <Path d={BLADE} /><Path d={BLADE} transform="rotate(120 12 12)" /><Path d={BLADE} transform="rotate(240 12 12)" />
     <Circle cx={12} cy={12} r={2} /></Svg>),

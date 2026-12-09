@@ -19,6 +19,7 @@ import { DriveLight, Enter } from '../../ui/parts';
 import { usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { size, space } from '../../ui/theme';
+import { POWER_MAX_A, REGEN_MAX_A } from '../../vehicle/types';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
 export default liveWhileInView(function Drive() {
@@ -35,8 +36,8 @@ export default liveWhileInView(function Drive() {
   const room = height - insets.top - size.topBar - below - size.hit - space.s3;
   const short = room < 470;
   const gap = short ? space.s2 : space.s4;
-  const K = Math.round(Math.min(108, (col - 2 * space.s3) * (short ? 0.21 : 0.27)));
-  const fixed = gap + space.s5 + gap + K + 30;
+  const K = Math.round(Math.min(124, (col - 2 * space.s3) * (short ? 0.23 : 0.3))); // three controls across, as large as the column allows
+  const fixed = gap + space.s5 + gap + K + 36;
   let D = Math.round(Math.min(col, 400));
   while (D > 150 && 2 * dialH(D) + fixed > room) D -= 2;
   /* what is left over on a tall phone opens the dashboard up evenly, so it reaches the keys */
@@ -49,7 +50,7 @@ export default liveWhileInView(function Drive() {
   }, [s.on, reduceMotion]);
 
   return (
-    <Screen title="Drive" head={<View />} tight backdrop={<DriveLight on={s.on} mode={s.drive.mode} />} dock={<BatteryBar soc={s.soc} charging={s.charger.status === 'charging'} />}>
+    <Screen title="Drive" head={<View />} tight backdrop={<DriveLight on={s.on} mode={s.drive.mode} level={-s.packA >= 0 ? -s.packA / POWER_MAX_A : -s.packA / REGEN_MAX_A} />} dock={<BatteryBar soc={s.soc} charging={s.charger.status === 'charging'} />}>
       <View style={{ paddingTop: air }}>
         <Animated.View style={{ opacity: wake.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }}>
           <Enter index={0}><SpeedGauge s={s} size={D} wake={s.on} /></Enter>
@@ -65,8 +66,8 @@ export default liveWhileInView(function Drive() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: space.s3 }}>
-        <Button slim label="Live readings" onPress={() => { tick(); router.push('/readings'); }} />
-        <Button slim label="Drive modes" onPress={() => { tick(); router.push('/modes'); }} />
+        <Button slim din label="Live readings" onPress={() => { tick(); router.push('/readings'); }} />
+        <Button slim din label="Drive modes" onPress={() => { tick(); router.push('/modes'); }} />
       </View>
     </Screen>
   );

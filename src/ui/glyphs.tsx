@@ -160,6 +160,49 @@ export function Cells() {
 const TYPE2 = 'M33.4 18L66.6 18A26 26 0 1 1 33.4 18Z';
 const DCPART = 'M30 70h40a10 10 0 0 1 0 20H30a10 10 0 0 1 0-20z';
 const PINS: [number, number, number][] = [[43, 26, 2.6], [57, 26, 2.6], [37.5, 38, 3.6], [50, 38, 3.6], [62.5, 38, 3.6], [43, 51, 3.6], [57, 51, 3.6], [40, 80, 5.2], [60, 80, 5.2]];
+/** The charger lock (round 16): a padlock whose face is the car's charging socket, so it reads as the lock of the
+   plug and as nothing else. Locked: the shackle is down and the body is full. Unlocked: the shackle is lifted, its
+   short leg out of the body, and the body is an outline. Error: all of it red, pulsing slowly. While the car
+   charges the pins light one after the other. */
+const LOCK_PINS = PINS.slice(0, 7).map(([x, y, r]) => [50 + (x - 50) * 0.8, 71 + (y - 38) * 0.8, r * 0.8] as [number, number, number]);
+export function ChargeLock({ state, charging, size: S = 104 }: { state: 'locked' | 'unlocked' | 'error'; charging?: boolean; size?: number }) {
+  const { c, reduceMotion } = usePrefs();
+  const red = state === 'error', locked = state === 'locked';
+  const col = red ? HOT : c.fg, k = S / 100;
+  const lift = useTo(state === 'unlocked' ? 1 : 0, 520, ARRIVE);
+  const full = useTo(locked ? 1 : 0, 420, ARRIVE);
+  const loop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion || !(red || charging)) { loop.stopAnimation(); loop.setValue(0); return; }
+    const l = Animated.loop(Animated.timing(loop, { toValue: 1, duration: red ? 2600 : 1800, easing: Easing.linear, useNativeDriver: NATIVE }));
+    l.start(); return () => l.stop();
+  }, [red, charging, reduceMotion]);
+  const body = 'M30 46H70A12 12 0 0 1 82 58V84A12 12 0 0 1 70 96H30A12 12 0 0 1 18 84V58A12 12 0 0 1 30 46Z';
+  return (
+    <Animated.View style={{ width: S, height: S, opacity: red ? loop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.45, 1] }) : 1 }} accessible={false}>
+      {/* the shackle: its left leg stays in the body, its right leg comes out when it lifts */}
+      <Animated.View style={{ position: 'absolute', width: S, height: S, transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -13 * k] }) }] }}>
+        <Svg width={S} height={S} viewBox="0 0 100 100"><Path d="M32 66V36A18 18 0 0 1 68 36V50" stroke={col} strokeWidth={6} strokeLinecap="round" fill="none" /></Svg>
+      </Animated.View>
+      {/* the body: an outline over the ground of the panel, full when locked */}
+      <Svg width={S} height={S} viewBox="0 0 100 100" style={{ position: 'absolute' }}>
+        <Path d={body} fill={c.group} stroke={col} strokeWidth={3} />
+      </Svg>
+      <Animated.View style={{ position: 'absolute', width: S, height: S, opacity: full }}>
+        <Svg width={S} height={S} viewBox="0 0 100 100"><Path d={body} fill={col} stroke={col} strokeWidth={3} /></Svg>
+      </Animated.View>
+      {/* the face of the socket: the seven pins, dark on the full body, hollow on the outline */}
+      <Svg width={S} height={S} viewBox="0 0 100 100" style={{ position: 'absolute' }}>
+        {LOCK_PINS.map(([x, y, r], i) => <Circle key={i} cx={x} cy={y} r={r} stroke={locked ? c.group : col} strokeWidth={1.8} fill={locked ? c.group : 'none'} />)}
+      </Svg>
+      {charging && !red ? LOCK_PINS.map(([x, y, r], i) => (
+        <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: (x - r) * k, top: (y - r) * k, width: 2 * r * k, height: 2 * r * k, borderRadius: S, backgroundColor: locked ? col : c.fg,
+          opacity: loop.interpolate({ inputRange: [0, 0.02 + (i / 7) * 0.78, 0.1 + (i / 7) * 0.78, 0.22 + (i / 7) * 0.78, 1], outputRange: [0, 0, 0.9, 0, 0] }) }} />
+      )) : null}
+    </Animated.View>
+  );
+}
+
 const VB = '-5 -5 110 110', VK = 110; // the frame of the drawing: the socket and, round it, the collar
 export function ChargePort({ state, size: S = 104 }: { state: 'unplugged' | 'plugged' | 'charging' | 'error'; size?: number }) {
   const { c, reduceMotion } = usePrefs();

@@ -81,7 +81,7 @@ export default liveWhileInView(function Climate() {
         <Group style={{ marginTop: space.s2 }}>
           <View style={{ padding: space.s3, gap: space.s3 }}>
             <T style={{ marginHorizontal: space.s1 }}>Heater</T>
-            <Segmented big label="Heater" value={k.heat} onChange={v => setHeat(v as Heat)} options={[[0, 'Off'], [1, 'Heat 1'], [2, 'Heat 2']] as const} />
+            <Segmented big din label="Heater" value={k.heat} onChange={v => setHeat(v as Heat)} options={[[0, 'Off'], [1, 'Heat 1'], [2, 'Heat 2']] as const} />
           </View>
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s3, paddingLeft: space.margin, paddingRight: space.s2, paddingVertical: space.s2 }}>

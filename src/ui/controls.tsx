@@ -7,7 +7,7 @@
    that can runs on the native thread. */
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { DriveMode, Gear } from '../vehicle/types';
 import { useSkin } from './actions';
 import { COLD, HOT } from './gauges';
@@ -44,7 +44,7 @@ function Caption({ value, opens }: { value: string; opens?: boolean }) {
   const { c } = usePrefs();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: space.s2, gap: space.s1 }}>
-      <T v="sub" tone="fg" lines={1}>{value}</T>
+      <T v="section" tone="fg" lines={1}>{value}</T>
       {opens ? <Svg width={7} height={12} viewBox="0 0 8 14"><Path d="M1 1l6 6-6 6" stroke={c.fg2} strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg> : null}
     </View>
   );
@@ -135,42 +135,56 @@ export const GEAR_NAME: Record<Gear, string> = { R: 'Reverse', N: 'Neutral', D: 
 /** One letter of a selector, in DIN: the one engaged large and bright, the others small and quiet. It is set at
    its large size and scaled down at rest, so it stays sharp; it grows and shrinks with the same movement as the
    lever, so the eye follows the change. */
-function GateLetter({ on, text, fs, color, rest = 0.5, small = 0.4 }: { on: boolean; text: string; fs: number; color?: string; rest?: number; small?: number }) {
+function GateLetter({ on, text, fs, color, rest = 0.5, small = 0.4, bold }: { on: boolean; text: string; fs: number; color?: string; rest?: number; small?: number; bold?: boolean }) {
   const k = useGlideTo(on ? 1 : 0, 480);
   return (
     <Animated.View style={{ transform: [{ scale: k.interpolate({ inputRange: [0, 1], outputRange: [small, 1] }) }], opacity: k.interpolate({ inputRange: [0, 1], outputRange: [rest, 1] }) }}>
-      <T v="value" style={{ fontFamily: font.din, fontSize: fs, lineHeight: fs * 1.1, color }}>{text}</T>
+      <T v="value" style={{ fontFamily: bold ? font.dinBold : font.din, fontSize: fs, lineHeight: fs * 1.1, color }}>{text}</T>
     </Animated.View>
   );
 }
 
-/** The gear (owner, 9 December 2026, round 15). On the axis of the control, D N R in DIN, the gear engaged large:
-   it is what is read at a glance while driving. Beside them, to the right, the selector as a sign: its bar and the
-   T handle that slides along it, both in the metal of the car, nothing around them. */
+/** The gear, after the owner's sketch (app/appunti/20261209_122111.jpg; round 16: larger, thicker, the selector of
+   the Totem at a glance). D N R in DIN, the gear engaged large: it is what is read while driving. Beside them the
+   selector itself: its thick bar, upright, and the lever that crosses it and points at the gear engaged, both in
+   the metal of the car. The lever slides from one gear to the next; the letters grow and shrink with it. */
 export function GearSlot({ gear, size: S, onPress }: { gear: Gear; size: number; onPress?: () => void }) {
   const { c } = usePrefs();
   const trim = useSkin().trim;
   const W = S + space.s3;
-  const at = (g: Gear) => S * (0.19 + GEARS.indexOf(g) * 0.31);
+  const at = (g: Gear) => S * (0.2 + GEARS.indexOf(g) * 0.3);
   const y = useGlideTo(at(gear), 560);
-  const lx = W / 2 + S * 0.37, bw = Math.max(3, S * 0.04), tw = S * 0.22, th = Math.max(5, S * 0.07), stem = S * 0.13;
+  const lx = W * 0.23, bx = W * 0.77, bw = S * 0.17, hh = S * 0.14, hl = S * 0.4, hr = S * 0.13, lw = S * 0.5;
   return (
     <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: W }} accessible
       accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Gear, ${GEAR_NAME[gear]}`}>
       <View style={{ width: W, height: S }}>
         {GEARS.map(g => (
-          <View key={g} pointerEvents="none" style={{ position: 'absolute', left: 0, width: W, top: at(g) - S * 0.25, height: S * 0.5, alignItems: 'center', justifyContent: 'center' }}>
-            <GateLetter on={g === gear} text={g} fs={S * 0.44} color={c.fg} rest={0.45} small={0.38} />
+          <View key={g} pointerEvents="none" style={{ position: 'absolute', left: lx - lw / 2, width: lw, top: at(g) - S * 0.26, height: S * 0.52, alignItems: 'center', justifyContent: 'center' }}>
+            <GateLetter bold on={g === gear} text={g} fs={S * 0.46} color={c.fg} rest={0.42} small={0.4} />
           </View>
         ))}
-        {/* the bar of the selector */}
-        <View pointerEvents="none" style={{ position: 'absolute', left: lx - bw / 2, top: S * 0.05, width: bw, height: S * 0.9, borderRadius: bw, backgroundColor: trim, opacity: 0.5 }} />
-        {/* the T handle: its bar across, its stem on the selector's bar */}
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: lx - tw / 2, top: -th / 2, width: tw, height: th + stem, transform: [{ translateY: y }] }}>
-          <View style={{ position: 'absolute', left: tw / 2 - bw * 0.9, top: th - 1, width: bw * 1.8, height: stem, borderBottomLeftRadius: bw, borderBottomRightRadius: bw, backgroundColor: trim }} />
-          <View style={{ width: tw, height: th, borderRadius: th / 2, backgroundColor: trim, overflow: 'hidden' }}>
-            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: th * 0.45, backgroundColor: '#ffffff', opacity: 0.28 }} />
-          </View>
+        {/* the bar of the selector: thick, upright, with a notch at each gear */}
+        <Svg width={bw} height={S * 0.96} style={{ position: 'absolute', left: bx - bw / 2, top: S * 0.02 }} pointerEvents="none">
+          <Defs>
+            <LinearGradient id="gsBar" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#fff" stopOpacity={0.3} /><Stop offset="0.4" stopColor="#fff" stopOpacity={0.02} /><Stop offset="1" stopColor="#000" stopOpacity={0.45} /></LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={bw} height={S * 0.96} rx={bw / 2} fill={trim} />
+          <Rect x={0} y={0} width={bw} height={S * 0.96} rx={bw / 2} fill="url(#gsBar)" />
+          <Rect x={0.75} y={0.75} width={bw - 1.5} height={S * 0.96 - 1.5} rx={bw / 2 - 0.75} fill="none" stroke="#fff" strokeOpacity={0.25} strokeWidth={1} />
+          {GEARS.map(g => <Rect key={g} x={bw * 0.28} y={at(g) - S * 0.02 - 0.75} width={bw * 0.44} height={1.5} rx={0.75} fill="#000" fillOpacity={0.45} />)}
+        </Svg>
+        {/* the lever: it crosses the bar and points at the gear engaged */}
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: bx - hl, top: -hh / 2, width: hl + hr, height: hh, transform: [{ translateY: y }] }}>
+          <Svg width={hl + hr} height={hh}>
+            <Defs>
+              <LinearGradient id="gsLever" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#fff" stopOpacity={0.42} /><Stop offset="0.45" stopColor="#fff" stopOpacity={0.04} /><Stop offset="1" stopColor="#000" stopOpacity={0.42} /></LinearGradient>
+            </Defs>
+            <Rect x={0.75} y={0.75} width={hl + hr - 1.5} height={hh - 1.5} rx={hh / 2 - 0.75} fill={trim} stroke="#000" strokeOpacity={0.55} strokeWidth={1.5} />
+            <Rect x={1.5} y={1.5} width={hl + hr - 3} height={hh - 3} rx={hh / 2 - 1.5} fill="url(#gsLever)" />
+            <Circle cx={hl} cy={hh / 2} r={hh * 0.2} fill="#000" fillOpacity={0.4} />
+            <Circle cx={hl} cy={hh / 2} r={hh * 0.2} fill="none" stroke="#fff" strokeOpacity={0.3} strokeWidth={0.8} />
+          </Svg>
         </Animated.View>
       </View>
       <Caption value={GEAR_NAME[gear]} />
@@ -182,59 +196,62 @@ const DNA_AT: Record<DriveMode, number> = { dynamic: -33, normal: 0, efficiency:
 const DNA_LETTER: [DriveMode, string][] = [['dynamic', 'D'], ['normal', 'N'], ['efficiency', 'A']];
 
 /** A knob of the car, drawn (owner, 9 December 2026, round 15: every control is drawn by the app, with one light
-   and one metal, keeping the outline of the real part): a round body and the lever that rises from it, in the
-   metal of the car. `slender` is the knob of the climate (parallel lever with its arrow); otherwise the drive
-   mode selector, its lever a point. Outlines traced on the renders of the parts (app/cad/comandi). */
+   and one metal, keeping the outline of the real part): a round body with its rim and the lever that rises from
+   it, in the metal of the car. `slender` is the knob of the climate (parallel lever with its arrow); otherwise
+   the drive mode selector, its lever a point. Outlines traced on the renders of the parts (app/cad/comandi). */
 function Knob({ S, trim, slender, id }: { S: number; trim: string; slender?: boolean; id: string }) {
   const lever = slender
-    ? 'M44.5 3H55.5C59 3 61.6 5.6 61.5 9L59 73C58.8 78 55 81.5 50 81.5C45 81.5 41.2 78 41 73L38.5 9C38.4 5.6 41 3 44.5 3Z'
-    : 'M50 3C54 3 56.6 5.6 57.6 9.4L68.6 64C70.4 73 65 80 56.6 80H43.4C35 80 29.6 73 31.4 64L42.4 9.4C43.4 5.6 46 3 50 3Z';
+    ? 'M43 2H57C61 2 64 5 63.8 9L60.6 72C60.3 78 56 82 50 82C44 82 39.7 78 39.4 72L36.2 9C36 5 39 2 43 2Z'
+    : 'M50 1.5C55 1.5 58.4 4.6 59.6 9L71.4 63C73.4 73 67.4 81 58 81H42C32.6 81 26.6 73 28.6 63L40.4 9C41.6 4.6 45 1.5 50 1.5Z';
   return (
     <Svg width={S} height={S} viewBox="0 0 100 100">
       <Defs>
-        <LinearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000" stopOpacity={0.18} /><Stop offset="1" stopColor="#000" stopOpacity={0.55} /></LinearGradient>
-        <LinearGradient id={`${id}l`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#fff" stopOpacity={0.34} /><Stop offset="0.45" stopColor="#fff" stopOpacity={0.04} /><Stop offset="1" stopColor="#000" stopOpacity={0.3} /></LinearGradient>
+        <LinearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000" stopOpacity={0.2} /><Stop offset="1" stopColor="#000" stopOpacity={0.6} /></LinearGradient>
+        <LinearGradient id={`${id}l`} x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#fff" stopOpacity={0.4} /><Stop offset="0.48" stopColor="#fff" stopOpacity={0.05} /><Stop offset="0.52" stopColor="#000" stopOpacity={0.08} /><Stop offset="1" stopColor="#000" stopOpacity={0.36} /></LinearGradient>
       </Defs>
-      <Circle cx={50} cy={52} r={38} fill={trim} />
-      <Circle cx={50} cy={52} r={38} fill={`url(#${id}b)`} />
-      <Circle cx={50} cy={52} r={37.2} fill="none" stroke="#fff" strokeOpacity={0.22} strokeWidth={1.2} />
+      <Circle cx={50} cy={52} r={41} fill={trim} />
+      <Circle cx={50} cy={52} r={41} fill={`url(#${id}b)`} />
+      <Circle cx={50} cy={52} r={40} fill="none" stroke="#fff" strokeOpacity={0.3} strokeWidth={1.4} />
+      <Circle cx={50} cy={52} r={34} fill="none" stroke="#000" strokeOpacity={0.3} strokeWidth={1} />
       <Path d={lever} fill={trim} />
-      <Path d={lever} fill={`url(#${id}l)`} stroke="#000" strokeOpacity={0.4} strokeWidth={1} strokeLinejoin="round" />
-      {slender ? <Path d="M45.5 11H54.5L50 18Z" fill="none" stroke="#000" strokeOpacity={0.45} strokeWidth={1.1} strokeLinejoin="round" /> : null}
+      <Path d={lever} fill={`url(#${id}l)`} stroke="#000" strokeOpacity={0.5} strokeWidth={1.4} strokeLinejoin="round" />
+      {slender ? <Path d="M44.5 11H55.5L50 19.5Z" fill="#000" fillOpacity={0.4} /> : <Path d="M50 9V70" stroke="#fff" strokeOpacity={0.22} strokeWidth={1.2} strokeLinecap="round" />}
     </Svg>
   );
 }
 
-/** The drive mode selector (owner, 9 December 2026, round 15): only the selector itself, drawn, in a ring of marks
-   as the start button; D N A above it in DIN, the mode in use large, white in Normal, red in Dynamic, blue in
-   Advanced Efficiency. Touched, it opens the drive modes; in the demonstration it turns to the next mode. */
-export function ModeDial({ mode, name, size: S, onPress, demo }: { mode: DriveMode; name: string; size: number; onPress: () => void; demo?: boolean }) {
+/** The drive mode selector, after the owner's sketch: the selector itself, drawn, inside a fine ring and a ring of
+   marks, as the start button; D N A above it in DIN, the mode in use large, white in Normal, red in Dynamic, blue
+   in Advanced Efficiency. Touched, it opens the drive modes; in the demonstration it turns to the next mode. The
+   same control stands at the head of the drive modes page (`caption` off there). */
+export function ModeDial({ mode, name, size: S, onPress, demo, caption = true }: { mode: DriveMode; name: string; size: number; onPress?: () => void; demo?: boolean; caption?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const trim = useSkin().trim;
   const a = useGlideTo(DNA_AT[mode], 620);
   const press = useRef(new Animated.Value(1)).current;
   const to = (v: number) => (reduceMotion ? null : Animated.timing(press, { toValue: v, duration: v === 1 ? 320 : 120, easing: ARRIVE, useNativeDriver: NATIVE }).start());
-  const rl = S * 0.42, m = S * 0.6;
+  const rl = S * 0.47, m = S * 0.64;
   return (
     <Animated.View style={{ transform: [{ scale: press }] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Drive mode, ${name}`} accessibilityHint={demo ? 'Turns to the next drive mode' : 'Opens the drive modes'}
-        onPress={() => { tick(); onPress(); }} onPressIn={() => to(0.96)} onPressOut={() => to(1)} style={{ alignItems: 'center', width: S + space.s3 }}>
+      <Pressable disabled={!onPress} accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Drive mode, ${name}`} accessibilityHint={!onPress ? undefined : demo ? 'Turns to the next drive mode' : 'Opens the drive modes'}
+        onPress={() => { tick(); onPress?.(); }} onPressIn={() => to(0.96)} onPressOut={() => to(1)} style={{ alignItems: 'center', width: S + space.s3 }}>
         <View style={{ width: S, height: S }}>
-          <Marks S={S} skip={d => Math.abs(d) < 58} />
+          <Marks S={S} skip={d => Math.abs(d) < 56} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: S * 0.13, top: S * 0.13, width: S * 0.74, height: S * 0.74, borderRadius: S, borderWidth: 1.5, borderColor: c.fg, opacity: 0.55 }} />
           {DNA_LETTER.map(([k, l]) => {
             const r = (DNA_AT[k] * Math.PI) / 180, w = S * 0.3, on = k === mode;
             return (
               <View key={k} pointerEvents="none" style={{ position: 'absolute', left: S / 2 + Math.sin(r) * rl - w / 2, top: S / 2 - Math.cos(r) * rl - w / 2, width: w, height: w, alignItems: 'center', justifyContent: 'center' }}>
-                <GateLetter on={on} text={l} fs={S * 0.21} rest={0.5} small={0.62} color={on ? (k === 'dynamic' ? HOT : k === 'efficiency' ? COLD : c.fg) : c.fg} />
+                <GateLetter bold on={on} text={l} fs={S * 0.2} rest={0.5} small={0.62} color={on ? (k === 'dynamic' ? HOT : k === 'efficiency' ? COLD : c.fg) : c.fg} />
               </View>
             );
           })}
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (S - m) / 2, top: (S - m) / 2 + S * 0.05, width: m, height: m,
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (S - m) / 2, top: (S - m) / 2, width: m, height: m,
             transform: [{ rotate: a.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) }] }}>
             <Knob S={m} trim={trim} id="md" />
           </Animated.View>
         </View>
-        <Caption value={name} opens={!demo} />
+        {caption ? <Caption value={name} opens={!demo} /> : null}
       </Pressable>
     </Animated.View>
   );
@@ -294,29 +311,34 @@ export function BatteryBar({ soc, charging, height: H = 44 }: { soc: number; cha
   );
 }
 
-/** The A/C (owner, 9 December 2026, round 15): the knob of the car's climate, drawn as the drive mode selector is,
-   with its slender lever. It points to OFF on the left or to A/C on the right; turned on, A/C lights blue. */
-export function AcKnob({ on, onChange, size: S = 84 }: { on: boolean; onChange: (v: boolean) => void; size?: number }) {
+/** The A/C (round 16: one of the family of the selectors): the knob of the car's climate, drawn, with its slender
+   lever, inside the fine ring and the ring of marks. It points to OFF on the left or to A/C on the right; turned
+   on, A/C lights blue. */
+export function AcKnob({ on, onChange, size: S = 100 }: { on: boolean; onChange: (v: boolean) => void; size?: number }) {
   const { c } = usePrefs();
   const trim = useSkin().trim;
-  const a = useGlideTo(on ? 36 : -36, 520);
-  const W = S * 1.7, H = S * 1.24, cx = W / 2, cy = H - S / 2, rl = S * 0.74;
+  const a = useGlideTo(on ? 38 : -38, 520);
+  const rl = S * 0.5, m = S * 0.62, top = S * 0.1;
   const word = (text: string, deg: number, lit: boolean, color: string) => {
-    const r = (deg * Math.PI) / 180, w = S * 0.7;
+    const r = (deg * Math.PI) / 180, w = S * 0.5;
     return (
-      <View pointerEvents="none" style={{ position: 'absolute', left: cx + Math.sin(r) * rl - w / 2, top: cy - Math.cos(r) * rl - S * 0.16, width: w, height: S * 0.32, alignItems: 'center', justifyContent: 'center' }}>
-        <GateLetter on={lit} text={text} fs={S * 0.24} rest={0.45} small={0.7} color={lit ? color : c.fg} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: S / 2 + Math.sin(r) * rl - w / 2, top: top + S / 2 - Math.cos(r) * rl - S * 0.15, width: w, height: S * 0.3, alignItems: 'center', justifyContent: 'center' }}>
+        <GateLetter bold on={lit} text={text} fs={S * 0.19} rest={0.45} small={0.72} color={lit ? color : c.fg} />
       </View>
     );
   };
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel="A/C" hitSlop={6}
-      onPress={() => { tick(); onChange(!on); }} style={{ width: W, height: H }}>
-      {word('OFF', -40, !on, c.fg)}
-      {word('A/C', 40, on, COLD)}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: cx - S / 2, top: cy - S / 2, width: S, height: S,
+      onPress={() => { tick(); onChange(!on); }} style={{ width: S, height: S + top }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top, width: S, height: S }}>
+        <Marks S={S} skip={d => Math.abs(d) < 66} />
+        <View style={{ position: 'absolute', left: S * 0.13, top: S * 0.13, width: S * 0.74, height: S * 0.74, borderRadius: S, borderWidth: 1.5, borderColor: on ? COLD : c.fg, opacity: on ? 0.9 : 0.55 }} />
+      </View>
+      {word('OFF', -38, !on, c.fg)}
+      {word('A/C', 38, on, COLD)}
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (S - m) / 2, top: top + (S - m) / 2, width: m, height: m,
         transform: [{ rotate: a.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) }] }}>
-        <Knob S={S} trim={trim} slender id="ak" />
+        <Knob S={m} trim={trim} slender id="ak" />
       </Animated.View>
     </Pressable>
   );

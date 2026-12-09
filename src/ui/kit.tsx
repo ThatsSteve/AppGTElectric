@@ -14,7 +14,7 @@ import { font, radius, size, space, type } from './theme';
 type Voice = 'title' | 'lead' | 'name' | 'section' | 'body' | 'sub' | 'foot' | 'caption' | 'value' | 'button' | 'fig' | 'hero' | 'tab' | 'unit';
 type Tone = 'fg' | 'fg2' | 'fg3' | 'onFg';
 const VOICE: Record<Voice, { f: string; s: number | 'hero'; lh: number; caps?: boolean; max: number; tone: Tone }> = {
-  title: { f: font.display, s: type.t1, lh: 1.08, caps: true, max: 1.5, tone: 'fg' },
+  title: { f: font.title, s: type.title, lh: 1.08, caps: true, max: 1.4, tone: 'fg' },
   lead: { f: font.italic, s: type.lead, lh: 1.3, max: 2, tone: 'fg2' },
   name: { f: font.italic, s: type.t1, lh: 1.1, max: 1.5, tone: 'fg' }, // the name of the car
 
@@ -135,15 +135,16 @@ export function DataRow({ label, value, unit, extra }: { label: string; value: s
 }
 
 /* ---------- buttons ---------- */
-export function Button({ label, onPress, primary, disabled, style, slim }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; slim?: boolean }) {
+/** `din`: the key belongs to the instruments (Drive), so its name is set as they are, in DIN capitals. */
+export function Button({ label, onPress, primary, disabled, style, slim, din }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; slim?: boolean; din?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const p = usePress(reduceMotion);
   return (
     <Animated.View style={[{ transform: [{ scale: p.s }], flexGrow: 1, flexBasis: 140 }, style]}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onPressIn={p.onPressIn} onPressOut={p.onPressOut}
-        style={{ minHeight: slim ? size.hit : size.button, borderRadius: radius.capsule, paddingHorizontal: space.s5, paddingVertical: slim ? space.s2 : space.s3, alignItems: 'center', justifyContent: 'center',
+        style={{ minHeight: slim ? size.hit : size.button, borderRadius: radius.capsule, paddingHorizontal: din ? space.s3 : space.s5, paddingVertical: slim ? space.s2 : space.s3, alignItems: 'center', justifyContent: 'center',
           backgroundColor: primary ? c.on : c.fill2, opacity: disabled ? 0.45 : 1 }}>
-        <T v="button" tone={primary ? 'onFg' : 'fg'} style={{ textAlign: 'center' }}>{label}</T>
+        <T v="button" tone={primary ? 'onFg' : 'fg'} lines={din ? 1 : undefined} style={din ? { textAlign: 'center', fontFamily: font.dinBold, fontSize: 16, letterSpacing: 1, textTransform: 'uppercase' } : { textAlign: 'center' }}>{label}</T>
       </Pressable>
     </Animated.View>
   );
@@ -235,8 +236,8 @@ export function Stepper({ value, unit, onStep, canDown, canUp, label, under, tit
 
 /** One choice among a few. `big` is for a control of the car (the heater's level): taller keys, the chosen one in
    full white, so it is found and pressed without aim. */
-export function Segmented<V extends string | number>({ value, options, onChange, label, big }:
-  { value: V; options: readonly (readonly [V, string])[]; onChange: (v: V) => void; label: string; big?: boolean }) {
+export function Segmented<V extends string | number>({ value, options, onChange, label, big, din }:
+  { value: V; options: readonly (readonly [V, string])[]; onChange: (v: V) => void; label: string; big?: boolean; /** a control of the instruments: its names in DIN */ din?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const [w, setW] = useState(0);
   const i = Math.max(0, options.findIndex(o => o[0] === value));
@@ -251,7 +252,7 @@ export function Segmented<V extends string | number>({ value, options, onChange,
       {options.map(([v, l]) => (
         <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => { tick(); onChange(v); }}
           style={{ flex: 1, minHeight: big ? 52 : size.hit, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s2 }}>
-          <T v={big ? 'value' : 'sub'} tone={v === value ? (big ? 'onFg' : 'fg') : 'fg2'} style={{ textAlign: 'center' }}>{l}</T>
+          <T v={big ? 'value' : 'sub'} tone={v === value ? (big ? 'onFg' : 'fg') : 'fg2'} lines={din ? 1 : undefined} style={din ? { textAlign: 'center', fontFamily: font.dinBold, fontSize: big ? 19 : 15, letterSpacing: 1, textTransform: 'uppercase' } : { textAlign: 'center' }}>{l}</T>
         </Pressable>
       ))}
     </View>

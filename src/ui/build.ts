@@ -20,6 +20,19 @@ import { SKIN } from './skin';
 
 export type Build = { photos: Photo[]; sheet: { label: string; value: string }[]; bespoke: string[] };
 
+/** The photographs the app shows (owner, 9 December 2026, round 16: the main ones, not all): nine a car, in the
+   order of a walk round it, outside, details, cabin. The numbers are places in `photos` below; the others stay in
+   the repository and in the list, for whoever wants the whole shoot later. */
+const MAIN: Record<string, number[]> = {
+  amelie: [0, 6, 11, 14, 18, 19, 23, 25, 26],
+  zeal01: [0, 2, 4, 5, 10, 12, 13, 15, 18]
+};
+export function mainPhotos(id: string): Photo[] {
+  const b = BUILD[id]; if (!b) return [];
+  const m = MAIN[id];
+  return m ? m.map(i => b.photos[i]).filter(Boolean) : b.photos.slice(0, 9);
+}
+
 export const BUILD: Record<string, Build> = {
   amelie: {
     photos: [

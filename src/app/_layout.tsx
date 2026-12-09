@@ -33,6 +33,7 @@ export default function Root() {
     'Fraunces-Text': require('../../assets/fonts/Fraunces-Text.ttf'),
     'Fraunces-Small': require('../../assets/fonts/Fraunces-Small.ttf'),
     'Fraunces-Display': require('../../assets/fonts/Fraunces-Display.ttf'),
+    'Fraunces-Title': require('../../assets/fonts/Fraunces-Title.ttf'),
     'Fraunces-Figure': require('../../assets/fonts/Fraunces-Figure.ttf'),
     'Fraunces-Italic': require('../../assets/fonts/Fraunces-Italic.ttf'),
     'D-DIN': require('../../assets/fonts/D-DIN.ttf'),

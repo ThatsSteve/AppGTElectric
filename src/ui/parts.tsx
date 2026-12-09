@@ -64,60 +64,122 @@ function Tint({ color, on }: { color: string; on: boolean }) {
   );
 }
 
-/** The light behind the dashboard (owner, 9 December 2026, round 15). Nothing contains the instruments: the screen
-   itself is the dashboard, and this is its light. Switching the car on, a red light rises from the foot of the
-   screen as a fire taking, fills it for a moment and settles into an ember that breathes slowly for as long as
-   the car is on; switching off, it dies down. The drive mode tints the same ground: red in Dynamic, blue in
-   Advanced Efficiency. One movement, short (it is over in two seconds, before the car moves), none with reduced
-   motion (app/METODO.md, A53). */
-export function DriveLight({ on, mode }: { on: boolean; mode: 'dynamic' | 'normal' | 'efficiency' }) {
-  const { reduceMotion } = usePrefs();
-  const { height } = useWindowDimensions();
+/** The light behind the dashboard (owner, 9 December 2026, rounds 15 and 16). Nothing contains the instruments: the
+   screen itself is the dashboard, and this is its light. It says four things, all of them data of the car:
+   - the car is switched on: a red light rises from the foot of the screen as a fire taking, fills it for a moment
+     and falls back (2 s, once);
+   - the drive mode: the ember that stays is of the colour of the mode, red in Dynamic, white in Normal, blue in
+     Advanced Efficiency, and each mode has its own life: sparks that rise fast and many in Dynamic, few and slow in
+     Normal, slow and drifting in Advanced Efficiency; turning to another mode, a wave of its colour crosses the screen;
+   - the current: the light rises with the amperes drawn (red) and with those recovered (blue), so the ground of
+     the screen follows the right foot.
+   Everything runs on the native thread; none of it with reduced motion, where only the still ember of the mode
+   remains (app/METODO.md, A53 and A63). */
+type Mode = 'dynamic' | 'normal' | 'efficiency';
+const INK: Record<Mode, string> = { dynamic: '#e0283c', normal: '#ffffff', efficiency: '#4c7df0' };
+const LIFE: Record<Mode, { n: number; ms: number; rise: number; peak: number; long: number; sway: number }> = {
+  dynamic: { n: 14, ms: 1900, rise: 0.27, peak: 0.9, long: 2.4, sway: 0 },
+  normal: { n: 6, ms: 5200, rise: 0.22, peak: 0.4, long: 1, sway: 0 },
+  efficiency: { n: 9, ms: 6400, rise: 0.25, peak: 0.65, long: 1, sway: 14 }
+};
+/* where each spark starts and how it differs from the others: fixed, so the screen is the same at every visit.
+   They live in the lower part of the screen, among the controls and the battery, and die before the dials: the
+   highest rises 0.1 + 0.27 x 1.29 = 45% of the height, and the dials end above that on every format. */
+const SPARK = Array.from({ length: 14 }, (_, i) => ({ x: ((i * 37 + 9) % 100) / 100, k: 0.7 + ((i * 53) % 60) / 100, s: 2 + (i % 3), late: ((i * 29) % 100) / 100, side: (i % 2 ? 1 : -1) }));
+
+function Spark({ i, mode, h, w }: { i: number; mode: Mode; h: number; w: number }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const L = LIFE[mode], p = SPARK[i], ms = L.ms * p.k;
+  useEffect(() => {
+    t.setValue(0);
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: NATIVE }));
+    const wait = setTimeout(() => loop.start(), p.late * ms);
+    return () => { clearTimeout(wait); loop.stop(); };
+  }, [mode]);
+  return (
+    <Animated.View style={{ position: 'absolute', left: Math.round(p.x * (w - 8)) + 4, bottom: h * 0.1, width: p.s, height: p.s * L.long, borderRadius: p.s, backgroundColor: INK[mode],
+      opacity: t.interpolate({ inputRange: [0, 0.12, 0.6, 1], outputRange: [0, L.peak, L.peak * 0.5, 0] }),
+      transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -h * L.rise * p.k] }) },
+        { translateX: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, L.sway * p.side, 0] }) }] }} />
+  );
+}
+
+export function DriveLight({ on, mode, level = 0 }: { on: boolean; mode: Mode; /** current as a share of the scale: 0 to 1 drawn, 0 to -1 recovered */ level?: number }) {
+  const { reduceMotion, scheme } = usePrefs();
+  const { width, height } = useWindowDimensions();
   const ember = useRef(new Animated.Value(on ? 1 : 0)).current;
   const flare = useRef(new Animated.Value(0)).current;
   const breath = useRef(new Animated.Value(1)).current;
-  const was = useRef(on);
+  const draw = useRef(new Animated.Value(0)).current, back = useRef(new Animated.Value(0)).current;
+  const [flareInk, setFlareInk] = useState(INK.dynamic);
+  const was = useRef({ on, mode });
+  const wave = (up: number, down: number) => Animated.sequence([
+    Animated.timing(flare, { toValue: 1, duration: up, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }),
+    Animated.timing(flare, { toValue: 0, duration: down, easing: Easing.inOut(Easing.cubic), useNativeDriver: NATIVE })
+  ]);
   useEffect(() => {
-    const rising = on && !was.current; was.current = on;
+    const rising = on && !was.current.on, turned = on && was.current.on && was.current.mode !== mode;
+    was.current = { on, mode };
     if (reduceMotion) { ember.setValue(on ? 1 : 0); flare.setValue(0); return; }
     if (rising) {
-      flare.setValue(0);
-      Animated.parallel([
-        Animated.timing(ember, { toValue: 1, duration: 1100, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }),
-        Animated.sequence([
-          Animated.timing(flare, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }),
-          Animated.timing(flare, { toValue: 0, duration: 1350, easing: Easing.inOut(Easing.cubic), useNativeDriver: NATIVE })
-        ])
-      ]).start();
-    } else Animated.timing(ember, { toValue: on ? 1 : 0, duration: 650, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
-  }, [on, reduceMotion]);
+      setFlareInk(INK.dynamic); flare.setValue(0);
+      Animated.parallel([Animated.timing(ember, { toValue: 1, duration: 1100, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }), wave(650, 1350)]).start();
+    } else if (turned) { setFlareInk(INK[mode]); flare.setValue(0); wave(420, 900).start(); }
+    else Animated.timing(ember, { toValue: on ? 1 : 0, duration: 650, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
+  }, [on, mode, reduceMotion]);
   useEffect(() => {
     if (!on || reduceMotion) { breath.stopAnimation(); breath.setValue(1); return; }
+    const half = mode === 'dynamic' ? 1500 : mode === 'normal' ? 2600 : 3600;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breath, { toValue: 0.55, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
-      Animated.timing(breath, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
+      Animated.timing(breath, { toValue: 0.55, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+      Animated.timing(breath, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
     ]));
-    const t = setTimeout(() => loop.start(), 2100);
+    const t = setTimeout(() => loop.start(), 1200);
     return () => { clearTimeout(t); loop.stop(); };
-  }, [on, reduceMotion]);
+  }, [on, mode, reduceMotion]);
+  /* the light follows the current, reading by reading */
+  useEffect(() => {
+    const d = on ? Math.max(0, Math.min(1, level)) : 0, b = on ? Math.max(0, Math.min(1, -level)) : 0;
+    if (reduceMotion) { draw.setValue(0); back.setValue(0); return; }
+    Animated.parallel([
+      Animated.timing(draw, { toValue: d, duration: 500, easing: Easing.linear, useNativeDriver: NATIVE }),
+      Animated.timing(back, { toValue: b, duration: 500, easing: Easing.linear, useNativeDriver: NATIVE })
+    ]).start();
+  }, [level, on, reduceMotion]);
   const fill = { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 };
-  const glow = (id: string, cy: string, r: string, stops: [number, number][]) => (
+  const glow = (id: string, ink: string, cy: string, r: string, stops: [number, number][]) => (
     <Svg width="100%" height="100%">
-      <Defs><RadialGradient id={id} cx="50%" cy={cy} r={r}>{stops.map(([o, a]) => <Stop key={o} offset={o} stopColor="#e0283c" stopOpacity={a} />)}</RadialGradient></Defs>
+      <Defs><RadialGradient id={id} cx="50%" cy={cy} r={r}>{stops.map(([o, a]) => <Stop key={o} offset={o} stopColor={ink} stopOpacity={a} />)}</RadialGradient></Defs>
       <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
     </Svg>
   );
+  const light = scheme === 'light';
+  const modes: Mode[] = light ? ['dynamic', 'efficiency'] : ['dynamic', 'normal', 'efficiency']; // a white light says nothing on a light ground
   return (
-    <View pointerEvents="none" style={fill}>
-      <Tint color="#e0283c" on={mode === 'dynamic'} /><Tint color="#4c7df0" on={mode === 'efficiency'} />
-      {/* the ember of the car switched on */}
-      <Animated.View style={[fill, { opacity: Animated.multiply(ember, breath) }]}>{glow('dlEmber', '100%', '70%', [[0, 0.3], [0.5, 0.09], [1, 0]])}</Animated.View>
-      {/* the fire taking: it rises from the foot of the screen, then falls back */}
+    <View pointerEvents="none" style={[fill, { overflow: 'hidden' }]}>
+      {/* the ember of the car switched on, in the colour of the mode */}
+      {modes.map(m => <Ember key={m} show={on && mode === m} breath={breath} base={ember}>{glow(`dlE${m}`, INK[m], '100%', '72%', m === 'normal' ? [[0, 0.2], [0.5, 0.06], [1, 0]] : [[0, 0.46], [0.5, 0.15], [1, 0]])}</Ember>)}
+      {/* the current: the light rises with the amperes drawn, and with those recovered */}
+      <Animated.View style={[fill, { opacity: draw.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.3, 1] }), transform: [{ translateY: draw.interpolate({ inputRange: [0, 1], outputRange: [height * 0.3, 0] }) }] }]}>
+        {glow('dlDraw', INK.dynamic, '104%', '95%', [[0, 0.5], [0.4, 0.2], [0.75, 0.06], [1, 0]])}
+      </Animated.View>
+      <Animated.View style={[fill, { opacity: back.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.3, 1] }), transform: [{ translateY: back.interpolate({ inputRange: [0, 1], outputRange: [height * 0.3, 0] }) }] }]}>
+        {glow('dlBack', INK.efficiency, '104%', '95%', [[0, 0.5], [0.4, 0.2], [0.75, 0.06], [1, 0]])}
+      </Animated.View>
+      {/* the life of the mode: sparks rising from the foot of the screen */}
+      {on && !reduceMotion && !(light && mode === 'normal') ? SPARK.slice(0, LIFE[mode].n).map((_, i) => <Spark key={`${mode}${i}`} i={i} mode={mode} h={height} w={width} />) : null}
+      {/* the fire taking, and the wave of a new mode: it rises from the foot of the screen, then falls back */}
       <Animated.View style={[fill, { opacity: flare, transform: [{ translateY: flare.interpolate({ inputRange: [0, 1], outputRange: [height * 0.45, 0] }) }] }]}>
-        {glow('dlFlare', '104%', '105%', [[0, 0.62], [0.35, 0.3], [0.7, 0.1], [1, 0]])}
+        {glow(`dlFlare${flareInk.slice(1)}`, flareInk, '104%', '105%', flareInk === INK.normal ? [[0, 0.3], [0.35, 0.14], [0.7, 0.05], [1, 0]] : [[0, 0.62], [0.35, 0.3], [0.7, 0.1], [1, 0]])}
       </Animated.View>
     </View>
   );
+}
+function Ember({ show, breath, base, children }: { show: boolean; breath: Animated.Value; base: Animated.Value; children: ReactNode }) {
+  const { reduceMotion } = usePrefs();
+  const a = useRef(new Animated.Value(show ? 1 : 0)).current;
+  useEffect(() => { reduceMotion ? a.setValue(show ? 1 : 0) : Animated.timing(a, { toValue: show ? 1 : 0, duration: 700, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start(); }, [show, reduceMotion]);
+  return <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: Animated.multiply(Animated.multiply(a, base), breath) }}>{children}</Animated.View>;
 }
 
 /* ---------- confirmation: the system alert on iOS and Android, an equivalent dialog on the web ---------- */
