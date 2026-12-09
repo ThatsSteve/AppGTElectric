@@ -2,11 +2,11 @@
    about the app. What serves the development (choice of the car, simulated car) is at the foot of My car. */
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Animated, Pressable, ScrollView, View } from 'react-native';
+import { Easing, Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { NATIVE, tick } from '../ui/haptics';
-import { DataRow, Group, Section, Segmented, SwitchRow, T } from '../ui/kit';
+import { DataRow, Group, Row, Section, Segmented, SwitchRow, T } from '../ui/kit';
 import { Enter } from '../ui/parts';
 import { OnPhoto, Prefs, usePrefs } from '../ui/prefs';
 import { skinOf } from '../ui/skin';
@@ -33,7 +33,14 @@ export default function Settings() {
       <ScrollView contentContainerStyle={{ padding: space.margin, paddingTop: 0, paddingBottom: insets.bottom + space.s9 }}>
         <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center' }}>
           <Enter index={0}><Section style={{ marginTop: space.s4 }} title="Your car">
-            <Group><DataRow label={s.car.name} value={s.car.chassis} /><DataRow label="Owner" value={s.car.owner} /></Group>
+            <Group>
+              <View style={{ padding: space.margin, paddingBottom: space.s4 }}>
+                <T v="name" style={{ fontSize: 34, lineHeight: 40 }}>{`Totem ${s.car.name}`}</T>
+                <T v="lead" style={{ marginTop: 2 }}>{`The GT Electric of ${s.car.owner}`}</T>
+              </View>
+              <DataRow label="Chassis" value={s.car.chassis} />
+              <Row label="Paint" detail={s.car.paint} />
+            </Group>
           </Section></Enter>
 
           <Enter index={1}><Section title="Notifications" note="Sent when the car reports a change in its charging.">
@@ -86,7 +93,7 @@ export default function Settings() {
 function CloseButton({ onPress }: { onPress: () => void }) {
   const { c } = usePrefs();
   const press = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(press, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 10 : 0 }).start();
+  const to = (v: number) => Animated.timing(press, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
   return (
     <Animated.View style={{ position: 'absolute', right: space.s3, bottom: (size.topBar - size.hit) / 2, transform: [{ scale: press }] }}>
       <Pressable onPress={onPress} onPressIn={() => to(0.9)} onPressOut={() => to(1)} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={6}

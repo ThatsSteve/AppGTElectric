@@ -32,7 +32,7 @@ const VOICE: Record<Voice, { f: string; s: number | 'hero'; lh: number; caps?: b
 };
 
 export function T({ v = 'body', tone, style, children, lines, ...rest }:
-  { v?: Voice; tone?: Tone; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number; accessibilityRole?: AccessibilityRole; accessibilityLabel?: string }) {
+  { v?: Voice; tone?: Tone; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number; accessibilityRole?: AccessibilityRole; accessibilityLabel?: string; testID?: string }) {
   const { c, scale, heroSize } = usePrefs();
   const d = VOICE[v];
   const fs = (d.s === 'hero' ? heroSize : d.s) * (d.s === 'hero' ? 1 : scale);
@@ -97,7 +97,7 @@ export function Section({ title, note, children, style }: { title?: string; note
 
 function usePress(reduce: boolean) {
   const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => (reduce ? s.setValue(1) : Animated.spring(s, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 8 : 0 }).start());
+  const to = (v: number) => (reduce ? s.setValue(1) : Animated.timing(s, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start());
   return { s, onPressIn: () => to(0.97), onPressOut: () => to(1) };
 }
 
@@ -179,7 +179,7 @@ export function Segmented<V extends string | number>({ value, options, onChange,
   const [w, setW] = useState(0);
   const i = Math.max(0, options.findIndex(o => o[0] === value));
   const x = useRef(new Animated.Value(i)).current;
-  useEffect(() => { reduceMotion ? x.setValue(i) : Animated.spring(x, { toValue: i, useNativeDriver: NATIVE, damping: 18, stiffness: 220 }).start(); }, [i]);
+  useEffect(() => { reduceMotion ? x.setValue(i) : Animated.timing(x, { toValue: i, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(); }, [i]);
   const seg = (w - 6) / options.length;
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}

@@ -10,6 +10,8 @@ export type Photo = { src: any; alt: string };
 export type Skin = {
   /** The opening photograph of the Home screen: the car seen from the front three-quarter, whole, 4:3. */
   open: any; openAlt: string;
+  /** Height over width of the opening photograph. */
+  openR: number;
   /** The photographs of the car's own shoot, portraits 2:3, kept whole (tools/build_gallery.py). */
   gallery: Photo[];
   hero: any; heroW: number; heroH: number;
@@ -28,6 +30,7 @@ export const SKIN: Record<string, Skin> = {
   amelie: {
     open: require('../../assets/img/open-amelie.jpg'),
     openAlt: 'Amelie seen from the front three-quarter, on a cobbled square',
+    openR: 0.75,
     gallery: [
       { src: require('../../assets/img/gallery/amelie-1.jpg'), alt: 'Amelie between two cypresses, the plain behind' },
       { src: require('../../assets/img/gallery/amelie-2.jpg'), alt: 'Amelie from the front, its four round headlamps' },
@@ -47,6 +50,7 @@ export const SKIN: Record<string, Skin> = {
   zeal01: {
     open: require('../../assets/img/open-zeal01.jpg'),
     openAlt: 'Zeal01 seen from the front three-quarter, on a bridge over a canal in Treviso',
+    openR: 0.75,
     gallery: [
       { src: require('../../assets/img/gallery/zeal01-1.jpg'), alt: 'Zeal01 from the front, in a lane between old houses' },
       { src: require('../../assets/img/gallery/zeal01-2.jpg'), alt: 'Zeal01 in profile, in a cobbled courtyard' },
@@ -68,6 +72,7 @@ export const SKIN: Record<string, Skin> = {
   gaia: {
     open: require('../../assets/img/open-gaia.jpg'),
     openAlt: 'Gaia seen from the rear three-quarter, on gravel under the trees of Villa Erba',
+    openR: 0.625,
     gallery: [
       { src: require('../../assets/img/gallery/gaia-1.jpg'), alt: 'Gaia from the rear three-quarter, under the trees' },
       { src: require('../../assets/img/gallery/gaia-2.jpg'), alt: 'Checker carbon and houndstooth wool on the door' },
@@ -82,6 +87,7 @@ export const SKIN: Record<string, Skin> = {
   armonia: {
     open: require('../../assets/img/open-armonia.jpg'),
     openAlt: 'Armonia in profile on the steps of Villa Erba',
+    openR: 0.625,
     gallery: [
       { src: require('../../assets/img/gallery/armonia-1.jpg'), alt: 'Armonia in profile before the facade of Villa Erba' }
     ],

@@ -66,7 +66,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const [a, setA] = useState<Ask | null>(null);
   const { c, reduceMotion } = usePrefs();
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { if (a) { v.setValue(reduceMotion ? 1 : 0); Animated.spring(v, { toValue: 1, useNativeDriver: NATIVE, damping: 16, stiffness: 240 }).start(); } }, [a]);
+  useEffect(() => { if (a) { v.setValue(reduceMotion ? 1 : 0); Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(); } }, [a]);
   const ask = (x: Ask) => {
     if (Platform.OS !== 'web') { Alert.alert(x.title, x.text, [{ text: x.no, style: 'cancel' }, { text: x.ok, style: 'destructive', onPress: x.then }]); return; }
     setA(x);
@@ -112,7 +112,8 @@ export function Enter({ index = 0, children, style }: { index?: number; children
   const { reduceMotion } = usePrefs();
   const a = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
-    if (!reduceMotion) Animated.timing(a, { toValue: 1, duration: 380, delay: 40 + index * 55, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
-  }, []);
-  return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>{children}</Animated.View>;
+    if (reduceMotion) { a.stopAnimation(); a.setValue(1); return; }
+    Animated.timing(a, { toValue: 1, duration: 720, delay: 60 + index * 90, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+  }, [reduceMotion]);
+  return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>{children}</Animated.View>;
 }

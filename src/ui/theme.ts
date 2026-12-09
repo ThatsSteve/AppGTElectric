@@ -6,7 +6,7 @@ export const space = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 20, s6: 24, s7: 32, s8:
 /** Concentric radii: a shape inside another takes the outer radius minus the gap between them. */
 export const radius = { tabBar: 28, lens: 24, group: 24, inner: 12, capsule: 999 } as const;
 
-export const size = { row: 56, button: 52, key: 46, hit: 44, tabBar: 56, topBar: 52, toggleH: 68, lever: 96, control: 112, dot: 8, wordmark: 140, wordmarkBar: 104, gteLogo: 132, maxContent: 600 } as const;
+export const size = { row: 56, button: 52, key: 46, hit: 44, tabBar: 56, dock: 48, topBar: 52, toggleH: 68, lever: 96, control: 112, dot: 8, wordmark: 140, wordmarkBar: 104, gteLogo: 132, maxContent: 600 } as const;
 
 /** Type scale in points at the standard text size (Apple's scale from 11 to 28, plus two figure sizes). */
 export const type = { tab: 11, caption: 12, foot: 13, sub: 15, body: 17, lead: 18, t3: 20, t2: 22, t1: 28, fig: 44 } as const;

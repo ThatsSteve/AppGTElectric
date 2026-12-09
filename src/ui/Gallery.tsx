@@ -2,7 +2,7 @@
    touched, a photograph opens full screen on black, where the others follow by swiping or with
    Previous and Next. The X sits top right, as everywhere in the app. */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Easing, Animated, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { NATIVE, tick } from './haptics';
@@ -29,7 +29,7 @@ export function Gallery({ photos, width }: { photos: Photo[]; width: number }) {
 function Thumb({ photo, w, onPress }: { photo: Photo; w: number; onPress: () => void }) {
   const { c, reduceMotion } = usePrefs();
   const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => (reduceMotion ? null : Animated.spring(s, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 6 : 0 }).start());
+  const to = (v: number) => (reduceMotion ? null : Animated.timing(s, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start());
   return (
     <Animated.View style={{ transform: [{ scale: s }] }}>
       <Pressable onPress={onPress} onPressIn={() => to(0.97)} onPressOut={() => to(1)} accessibilityRole="imagebutton" accessibilityLabel={photo.alt}
@@ -41,7 +41,7 @@ function Thumb({ photo, w, onPress }: { photo: Photo; w: number; onPress: () => 
   );
 }
 
-function Viewer({ photos, index, onClose }: { photos: Photo[]; index: number | null; onClose: () => void }) {
+export function Viewer({ photos, index, onClose }: { photos: Photo[]; index: number | null; onClose: () => void }) {
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const ref = useRef<any>(null);

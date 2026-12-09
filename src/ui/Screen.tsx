@@ -4,7 +4,7 @@
 import { BlurView } from 'expo-blur';
 import { router, useIsFocused } from 'expo-router';
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, ScrollView, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
@@ -17,9 +17,12 @@ type Props = {
   head?: ReactNode; barTitle?: string;
   /** Space under the content: the dashboard of Drive ends right above the tab bar. */
   tight?: boolean;
+  /** What stays in view above the tab bar, in the same place on every screen that has it: the battery. */
+  dock?: ReactNode;
 };
 
-export function Screen({ title, lead, children, scrollRef, head, tight }: Props) {
+export function Screen({ title, lead, children, scrollRef, head, tight, dock }: Props) {
+  const { width } = useWindowDimensions();
   const { c, reduceMotion } = usePrefs();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
@@ -29,7 +32,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight }: Props)
     if (!focused) return;
     if (reduceMotion) { focus.setValue(1); return; }
     focus.setValue(0);
-    Animated.timing(focus, { toValue: 1, duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(focus, { toValue: 1, duration: 560, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
   }, [focused]);
   const barH = insets.top + size.topBar;
 
@@ -37,9 +40,9 @@ export function Screen({ title, lead, children, scrollRef, head, tight }: Props)
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Animated.ScrollView ref={scrollRef as any} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}
-        contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (tight ? space.s6 : space.s9) }}>
+        contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (dock ? size.dock + space.s2 : 0) + (tight ? space.s6 : space.s9) }}>
         <Animated.View style={{ width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin, opacity: focus,
-          transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+          transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
           {head ?? (
             <View style={{ marginBottom: space.s4 }}>
               <T v="title" accessibilityRole="header">{title}</T>
@@ -49,6 +52,16 @@ export function Screen({ title, lead, children, scrollRef, head, tight }: Props)
           {children}
         </Animated.View>
       </Animated.ScrollView>
+
+      {dock ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(10, insets.bottom - 6) + size.tabBar + space.s2, alignItems: 'center' }}>
+          <View style={{ width: Math.min(width - 32, 460), height: size.dock, borderRadius: radius.tabBar, overflow: 'hidden', borderWidth: 1, borderColor: c.glassEdge, justifyContent: 'center', paddingHorizontal: space.s5 }}>
+            <BlurView intensity={60} tint={c.glassTint} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.glass }} />
+            {dock}
+          </View>
+        </View>
+      ) : null}
 
       <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: barH }}>
         <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: y.interpolate({ inputRange: [0, 24], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
@@ -87,12 +100,12 @@ function SettingsButton() {
   const press = useRef(new Animated.Value(1)).current;
   const slide = useRef(new Animated.Value(0)).current;
   const going = useRef(false);
-  useEffect(() => { if (focused) { going.current = false; reduceMotion ? slide.setValue(0) : Animated.spring(slide, { toValue: 0, useNativeDriver: NATIVE, damping: 15, stiffness: 170 }).start(); } }, [focused]);
-  const to = (v: number) => Animated.spring(press, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 10 : 0 }).start();
+  useEffect(() => { if (focused) { going.current = false; reduceMotion ? slide.setValue(0) : Animated.timing(slide, { toValue: 0, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(); } }, [focused]);
+  const to = (v: number) => Animated.timing(press, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
   const open = () => {
     if (going.current) return; going.current = true; tick();
     if (reduceMotion) { router.push('/settings'); return; }
-    Animated.spring(slide, { toValue: 1, useNativeDriver: NATIVE, damping: 11, stiffness: 260 }).start();
+    Animated.timing(slide, { toValue: 1, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
     setTimeout(() => router.push('/settings'), 110);
   };
   const run = 8; // how far each slider runs along its line
