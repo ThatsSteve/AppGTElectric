@@ -154,7 +154,9 @@ export function GearSlot({ gear, size: S, onPress }: { gear: Gear; size: number;
   const W = S + space.s3;
   const at = (g: Gear) => S * (0.2 + GEARS.indexOf(g) * 0.3);
   const y = useGlideTo(at(gear), 560);
-  const lx = W * 0.23, bx = W * 0.77, bw = S * 0.17, hh = S * 0.14, hl = S * 0.4, hr = S * 0.13, lw = S * 0.5;
+  /* the lever is a T centred on the bar, as the handle on the plate of the car (assets/img/car/amelie/dsc1506.jpg:
+     it stands out about as much on each side of the slot); owner, round 17: it leaned too far to the left */
+  const lx = W * 0.23, bx = W * 0.68, bw = S * 0.17, hh = S * 0.14, hl = S * 0.26, hr = S * 0.26, lw = S * 0.5;
   return (
     <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: W }} accessible
       accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Gear, ${GEAR_NAME[gear]}`}>
@@ -174,7 +176,7 @@ export function GearSlot({ gear, size: S, onPress }: { gear: Gear; size: number;
           <Rect x={0.75} y={0.75} width={bw - 1.5} height={S * 0.96 - 1.5} rx={bw / 2 - 0.75} fill="none" stroke="#fff" strokeOpacity={0.25} strokeWidth={1} />
           {GEARS.map(g => <Rect key={g} x={bw * 0.28} y={at(g) - S * 0.02 - 0.75} width={bw * 0.44} height={1.5} rx={0.75} fill="#000" fillOpacity={0.45} />)}
         </Svg>
-        {/* the lever: it crosses the bar and points at the gear engaged */}
+        {/* the lever: a T across the bar, at the gear engaged */}
         <Animated.View pointerEvents="none" style={{ position: 'absolute', left: bx - hl, top: -hh / 2, width: hl + hr, height: hh, transform: [{ translateY: y }] }}>
           <Svg width={hl + hr} height={hh}>
             <Defs>
