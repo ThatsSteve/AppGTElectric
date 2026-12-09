@@ -33,7 +33,9 @@ export default function Root() {
     'Fraunces-Small': require('../../assets/fonts/Fraunces-Small.ttf'),
     'Fraunces-Display': require('../../assets/fonts/Fraunces-Display.ttf'),
     'Fraunces-Figure': require('../../assets/fonts/Fraunces-Figure.ttf'),
-    'Fraunces-Italic': require('../../assets/fonts/Fraunces-Italic.ttf')
+    'Fraunces-Italic': require('../../assets/fonts/Fraunces-Italic.ttf'),
+    'D-DIN': require('../../assets/fonts/D-DIN.ttf'),
+    'D-DIN-Bold': require('../../assets/fonts/D-DIN-Bold.ttf')
   });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   return (

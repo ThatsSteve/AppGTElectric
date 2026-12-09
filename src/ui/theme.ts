@@ -18,7 +18,11 @@ export const font = {
   small: 'Fraunces-Small', //  roman, weight 420, optical size 11: sizes 13 and under
   display: 'Fraunces-Display', // roman, weight 400, optical size 144: titles in capitals
   figure: 'Fraunces-Figure', //  weight 300, optical size 144: large figures
-  italic: 'Fraunces-Italic' //   italic, weight 400, optical size 36, SOFT 50
+  italic: 'Fraunces-Italic', //   italic, weight 400, optical size 36, SOFT 50
+  /** D-DIN (Datto, SIL OFL 1.1, assets/fonts/D-DIN-OFL.txt): only the figures and letters of the instruments, at
+     the owner's request (9 December 2026), as on the car's own dials. Every other text stays in Fraunces. */
+  din: 'D-DIN',
+  dinBold: 'D-DIN-Bold'
 } as const;
 
 export type Palette = {

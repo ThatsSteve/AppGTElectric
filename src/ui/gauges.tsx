@@ -6,6 +6,7 @@
    Climate: red to the left for the heater, blue to the right for the A/C.
    Every numeral is set so that its outer corner stays inside the circle of the marks; tools/overlap.js checks on
    the rendered page that no numeral touches another or a mark.
+   Numerals, figure and unit are in D-DIN, as printed on the car's dials (owner, 9 December 2026).
    Readings arrive twice a second; band and needle glide between them on the UI thread (Reanimated). */
 import { ReactNode, useEffect } from 'react';
 import { View } from 'react-native';
@@ -54,7 +55,7 @@ function useGlide(to: number, set?: boolean) {
   const { reduceMotion } = usePrefs();
   const v = useSharedValue(to);
   useEffect(() => {
-    v.value = reduceMotion ? to : set ? withTiming(to, { duration: 700, easing: Easing.bezier(0.65, 0, 0.35, 1) }) : withTiming(to, { duration: 500, easing: Easing.linear });
+    v.value = reduceMotion ? to : set ? withTiming(to, { duration: 420, easing: Easing.bezier(0.33, 1, 0.68, 1) }) : withTiming(to, { duration: 500, easing: Easing.linear });
   }, [to, reduceMotion]);
   return v;
 }
@@ -104,7 +105,7 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
         const x = end ? (m.a < 0 ? w / 2 : D - w / 2) : px, y = end ? R + 5 + lh / 2 : py;
         return (
           <View key={k} pointerEvents="none" style={{ position: 'absolute', left: x - w / 2 - 6, top: y - lh / 2, width: w + 12, height: lh, alignItems: end ? (m.a < 0 ? 'flex-start' : 'flex-end') : 'center', paddingHorizontal: 6, justifyContent: 'center' }} importantForAccessibility="no-hide-descendants">
-            <T v="value" testID="dial-num" style={{ fontFamily: font.text, fontSize: fs, lineHeight: lh }}>{m.t}</T>
+            <T v="value" testID="dial-num" style={{ fontFamily: font.din, fontSize: fs, lineHeight: lh }}>{m.t}</T>
           </View>
         );
       })}
@@ -123,11 +124,11 @@ function Figure({ text, unit, sign, signColor, size: D }: { text: string; unit: 
   return (
     <View style={{ alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: side, alignItems: 'flex-end' }}>{sign ? <T v="value" style={{ fontFamily: font.text, fontSize: Math.round(D * 0.07), lineHeight: big, color: signColor }}>{sign}</T> : null}</View>
-        <T v="hero" testID="dial-fig" lines={1} style={{ fontSize: big, lineHeight: Math.round(big * 1.02) }}>{text}</T>
+        <View style={{ width: side, alignItems: 'flex-end' }}>{sign ? <T v="value" style={{ fontFamily: font.din, fontSize: Math.round(D * 0.07), lineHeight: big, color: signColor }}>{sign}</T> : null}</View>
+        <T v="hero" testID="dial-fig" lines={1} style={{ fontFamily: font.din, fontSize: big, lineHeight: Math.round(big * 1.02) }}>{text}</T>
         <View style={{ width: side }} />
       </View>
-      <T v="caption" tone="fg2" lines={1} style={{ fontSize: ufs, lineHeight: Math.round(ufs * 1.3), letterSpacing: ufs * 0.08, textTransform: 'uppercase' }}>{unit}</T>
+      <T v="caption" tone="fg2" lines={1} style={{ fontFamily: font.din, fontSize: ufs, lineHeight: Math.round(ufs * 1.3), letterSpacing: ufs * 0.08, textTransform: 'uppercase' }}>{unit}</T>
     </View>
   );
 }

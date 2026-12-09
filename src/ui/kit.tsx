@@ -149,8 +149,8 @@ export function Button({ label, onPress, primary, disabled, style, slim }: { lab
   );
 }
 
-export function Stepper({ value, unit, onStep, canDown, canUp, label }:
-  { value: string; unit?: string; onStep: (d: -1 | 1) => void; canDown: boolean; canUp: boolean; label: string }) {
+export function Stepper({ value, unit, onStep, canDown, canUp, label, under, din }:
+  { value: string; unit?: string; onStep: (d: -1 | 1) => void; canDown: boolean; canUp: boolean; label: string; under?: string; din?: boolean }) {
   const { c } = usePrefs();
   const key = (d: -1 | 1, ok: boolean) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Lower' : 'Raise'} ${label}`} disabled={!ok}
@@ -162,9 +162,12 @@ export function Stepper({ value, unit, onStep, canDown, canUp, label }:
   return (
     <View style={[st.row, { paddingVertical: space.s3 }]} accessible={false}>
       {key(-1, canDown)}
-      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline' }} accessible accessibilityLabel={`${label}, ${value} ${unit ?? ''}`}>
-        <Roll value={value} v="fig" style={{ fontSize: type.t1 * 1.2, lineHeight: type.t1 * 1.4 }} />
-        {unit ? <T v="unit" style={{ marginLeft: 4 }}>{unit}</T> : null}
+      <View style={{ flex: 1, alignItems: 'center' }} accessible accessibilityLabel={`${label}, ${value} ${unit ?? ''}${under ? `, ${under}` : ''}`}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline' }}>
+          <Roll value={value} v="fig" style={[{ fontSize: type.t1 * 1.2, lineHeight: type.t1 * 1.4 }, din ? { fontFamily: font.din } : null]} />
+          {unit ? <T v="unit" style={[{ marginLeft: 4 }, din ? { fontFamily: font.din } : null]}>{unit}</T> : null}
+        </View>
+        {under ? <T v="sub" style={din ? { fontFamily: font.din } : undefined}>{under}</T> : null}
       </View>
       {key(1, canUp)}
     </View>

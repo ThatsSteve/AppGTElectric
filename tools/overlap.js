@@ -34,11 +34,12 @@
       }
     });
   });
-  const bar = document.querySelector('[role="tablist"]'), dock = document.querySelector('[role="progressbar"]');
+  const vis = e => e.checkVisibility() && e.getBoundingClientRect().left < innerWidth && e.getBoundingClientRect().right > 0;
+  const bar = document.querySelector('[role="tablist"]'), dock = [...document.querySelectorAll('[role="progressbar"]')].find(vis);
   const floor = Math.min(bar ? bar.getBoundingClientRect().top : innerHeight, dock ? dock.getBoundingClientRect().top - 12 : innerHeight);
-  [...document.querySelectorAll('[role="button"]')].filter(e => /^(Live readings|Drive modes)$/.test(e.textContent.trim())).forEach(e => {
+  [...document.querySelectorAll('[role="button"]')].filter(e => vis(e) && /^(Live readings|Drive modes)$/.test(e.textContent.trim())).forEach(e => {
     const r = e.getBoundingClientRect(); if (r.height && r.bottom > floor + 0.5) out.push(`key "${e.textContent.trim()}" ends ${Math.round(r.bottom - floor)} px under the battery`);
   });
-  if (bar && dock && dock.getBoundingClientRect().bottom > bar.getBoundingClientRect().top) out.push('the battery lies over the tab bar');
+  if (bar && dock && dock.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 0.5) out.push('the battery lies over the tab bar');
   return out;
 })()

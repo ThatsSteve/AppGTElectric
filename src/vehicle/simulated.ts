@@ -198,6 +198,10 @@ export class SimulatedVehicle implements VehicleClient {
   demoSetPinError(on: boolean) { this.s.pinError = on; this.emit(); }
   get demoPinError() { return this.s.pinError; }
   demoSetGear(g: Gear) { if (this.s.use === 'driving') { this.s.gear = g; this.refill(); this.emit(); } }
+  /** Test only (owner, 9 December 2026): touching a reading of the Battery screen in the demonstration shows its other
+     states. On the real car these readings are read only; the app has no such command (see app/README.md, Test). */
+  demoSetSoc(soc: number) { this.s.soc = clamp(soc, 0, 100); this.refill(); this.emit(); }
+  demoSetBatteryC(c: number) { this.s.batteryC = c; this.emit(); }
 
   // ---------- the commands the app sends (VehicleClient) ----------
   setHeat(level: Heat) { this.s.heat = level; this.emit(); }
