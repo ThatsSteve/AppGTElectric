@@ -19,7 +19,7 @@ import { DriveLight, Enter } from '../../ui/parts';
 import { usePrefs } from '../../ui/prefs';
 import { BINNACLE, Engraving, Screws, useLook } from '../../ui/dash';
 import { Screen } from '../../ui/Screen';
-import { size, space } from '../../ui/theme';
+import { arrive, motion, size, space } from '../../ui/theme';
 import { POWER_MAX_A, REGEN_MAX_A } from '../../vehicle/types';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
@@ -57,7 +57,7 @@ export default liveWhileInView(function Drive() {
   const wake = useRef(new Animated.Value(s.on ? 1 : 0)).current;
   useEffect(() => {
     if (reduceMotion) { wake.setValue(s.on ? 1 : 0); return; }
-    Animated.timing(wake, { toValue: s.on ? 1 : 0, duration: s.on ? 900 : 500, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(wake, { toValue: s.on ? 1 : 0, duration: s.on ? motion.show : motion.move, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [s.on, reduceMotion]);
 
   return (

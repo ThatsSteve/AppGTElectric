@@ -8,12 +8,14 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { ARRIVE, MOVE } from './controls';
+import { motion } from './theme';
+import { useBreath, WEB } from './loop';
 import { HOT } from './gauges';
 import { NATIVE } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
 
-function useTo(target: number, duration = 520, easing = MOVE) {
+function useTo(target: number, duration = motion.quick, easing = ARRIVE) {
   const { reduceMotion } = usePrefs();
   const a = useRef(new Animated.Value(target)).current;
   useEffect(() => {
@@ -210,8 +212,11 @@ export function ChargePort({ state, size: S = 104 }: { state: 'unplugged' | 'plu
   const col = red ? HOT : c.fg;
   const plug = useTo(inPlace ? 1 : 0, 640, ARRIVE);
   const loop = useRef(new Animated.Value(0)).current;
+  const pulsing = !reduceMotion && (state === 'unplugged' || red);
+  /* the breath of the socket waiting for its plug (or in error) runs as CSS on the web (round 18) */
+  const webBreath = useBreath(WEB && pulsing, 2600, 0.45);
   useEffect(() => {
-    if (reduceMotion || state === 'plugged') { loop.stopAnimation(); loop.setValue(0); return; }
+    if (reduceMotion || state === 'plugged' || (WEB && state !== 'charging')) { loop.stopAnimation(); loop.setValue(0); return; }
     const d = state === 'charging' ? 1800 : 2600;
     const l = Animated.loop(Animated.timing(loop, { toValue: 1, duration: d, easing: Easing.linear, useNativeDriver: NATIVE }));
     l.start(); return () => l.stop();
@@ -221,7 +226,7 @@ export function ChargePort({ state, size: S = 104 }: { state: 'unplugged' | 'plu
   return (
     <View style={{ width: S, height: S }} accessible={false}>
       {/* the socket */}
-      <Animated.View style={{ position: 'absolute', width: S, height: S, opacity: state === 'unplugged' || red ? breath : 1 }}>
+      <Animated.View style={[{ position: 'absolute', width: S, height: S }, WEB ? webBreath : { opacity: state === 'unplugged' || red ? breath : 1 }]}>
         <Svg width={S} height={S} viewBox={VB}>
           <Path d={TYPE2} stroke={col} strokeWidth={2.2} fill="none" />
           <Path d={DCPART} stroke={col} strokeWidth={2.2} fill="none" />

@@ -9,7 +9,7 @@ import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
 import { Photo } from './skin';
-import { palettes, radius, size, space } from './theme';
+import { arrive, motion, palettes, radius, size, space } from './theme';
 
 const RATIO = 2 / 3; // the shoot's portraits, width over height
 
@@ -29,7 +29,7 @@ export function Gallery({ photos, width }: { photos: Photo[]; width: number }) {
 function Thumb({ photo, w, onPress }: { photo: Photo; w: number; onPress: () => void }) {
   const { c, reduceMotion } = usePrefs();
   const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => (reduceMotion ? null : Animated.timing(s, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start());
+  const to = (v: number) => (reduceMotion ? null : Animated.timing(s, { toValue: v, duration: v < 1 ? motion.tap : motion.quick, easing: arrive, useNativeDriver: NATIVE }).start());
   return (
     <Animated.View style={{ transform: [{ scale: s }] }}>
       <Pressable onPress={onPress} onPressIn={() => to(0.97)} onPressOut={() => to(1)} accessibilityRole="imagebutton" accessibilityLabel={photo.alt}

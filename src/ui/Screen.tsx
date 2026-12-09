@@ -11,7 +11,7 @@ import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
 import { Carbon } from './dash';
-import { size, space } from './theme';
+import { arrive, motion, size, space } from './theme';
 
 type Props = {
   title: string; lead?: ReactNode; children: ReactNode; scrollRef?: React.RefObject<ScrollView | null>;
@@ -39,7 +39,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, do
     if (!focused) return;
     if (reduceMotion) { focus.setValue(1); return; }
     focus.setValue(0);
-    Animated.timing(focus, { toValue: 1, duration: 560, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(focus, { toValue: 1, duration: motion.quick, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [focused]);
   const barH = insets.top + size.topBar;
 
@@ -51,7 +51,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, do
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}
         contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (dock ? size.dock + space.s2 + (dockNote ? NOTE : 0) : 0) + (tight ? space.s6 : space.s9) }}>
         <Animated.View style={{ width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin, opacity: focus,
-          transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+          transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
           {head ?? (
             <View style={{ marginBottom: space.s4 }}>
               <T v="title" accessibilityRole="header">{title}</T>
@@ -118,13 +118,13 @@ function SettingsButton() {
   const press = useRef(new Animated.Value(1)).current;
   const slide = useRef(new Animated.Value(0)).current;
   const going = useRef(false);
-  useEffect(() => { if (focused) { going.current = false; reduceMotion ? slide.setValue(0) : Animated.timing(slide, { toValue: 0, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(); } }, [focused]);
-  const to = (v: number) => Animated.timing(press, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+  useEffect(() => { if (focused) { going.current = false; reduceMotion ? slide.setValue(0) : Animated.timing(slide, { toValue: 0, duration: motion.quick, easing: arrive, useNativeDriver: NATIVE }).start(); } }, [focused]);
+  const to = (v: number) => Animated.timing(press, { toValue: v, duration: v < 1 ? motion.tap : motion.quick, easing: arrive, useNativeDriver: NATIVE }).start();
   const open = () => {
     if (going.current) return; going.current = true; tick();
     if (reduceMotion) { router.push('/settings'); return; }
-    Animated.timing(slide, { toValue: 1, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
-    setTimeout(() => router.push('/settings'), 110);
+    Animated.timing(slide, { toValue: 1, duration: motion.quick, easing: arrive, useNativeDriver: NATIVE }).start();
+    router.push('/settings'); // at once: the sliders move while the sheet opens (round 18; it waited 110 ms)
   };
   const run = 10; // how far each slider runs along its line
   const line = (top: number) => <View style={{ position: 'absolute', left: 1, right: 1, top: top - LINE / 2, height: LINE, borderRadius: LINE, backgroundColor: c.fg2 }} />;

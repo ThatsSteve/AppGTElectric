@@ -6,7 +6,8 @@ import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { NATIVE, tick } from './haptics';
 import { Button, Roll, T } from './kit';
 import { usePrefs } from './prefs';
-import { font, radius, size, space, type } from './theme';
+import { arrive, font, motion, radius, size, space, type } from './theme';
+import { cssLoop, LAYER, useBreath, WEB } from './loop';
 
 /** The one large figure of a screen, with its companion on the right: a figure with its label, or any element (aside). */
 export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value: string; unit: string; side?: string; sideLabel?: string; aside?: ReactNode; countUp?: boolean }) {
@@ -17,7 +18,7 @@ export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value
     if (!counting.current) return;
     const a = new Animated.Value(0), to = parseFloat(value);
     const id = a.addListener(({ value: v }) => setShown(String(Math.round(v))));
-    Animated.timing(a, { toValue: to, duration: 900, delay: 250, easing: Easing.out(Easing.cubic), useNativeDriver: false })
+    Animated.timing(a, { toValue: to, duration: motion.show, easing: Easing.out(Easing.cubic), useNativeDriver: false })
       .start(() => { counting.current = false; a.removeListener(id); setShown(value); });
   }, []);
   useEffect(() => { if (!counting.current) setShown(value); }, [value]);
@@ -45,7 +46,7 @@ function Tint({ color, on }: { color: string; on: boolean }) {
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     if (reduceMotion) { a.setValue(on ? 1 : 0); return; }
-    Animated.timing(a, { toValue: on ? 1 : 0, duration: 900, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(a, { toValue: on ? 1 : 0, duration: motion.show, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [on, reduceMotion]);
   const id = `tint${color.slice(1)}`;
   return (
@@ -91,13 +92,22 @@ function Spark({ i, mode, h, w }: { i: number; mode: Mode; h: number; w: number 
   const t = useRef(new Animated.Value(0)).current;
   const L = LIFE[mode], p = SPARK[i], ms = L.ms * p.k;
   useEffect(() => {
+    if (WEB) return;
     t.setValue(0);
     const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: NATIVE }));
     const wait = setTimeout(() => loop.start(), p.late * ms);
     return () => { clearTimeout(wait); loop.stop(); };
   }, [mode]);
+  const box = { position: 'absolute' as const, left: Math.round(p.x * (w - 8)) + 4, bottom: h * 0.1, width: p.s, height: p.s * L.long, borderRadius: p.s, backgroundColor: INK[mode] };
+  if (WEB) {
+    /* the same path as below, as a CSS animation: the browser runs it, JavaScript does nothing (round 18) */
+    const up = -h * L.rise * p.k, sw = L.sway * p.side;
+    const at = (o: number, y: number, x: number) => ({ opacity: o, transform: [{ translateY: up * y }, { translateX: sw * x }] });
+    return <View style={[box, cssLoop({ '0%': at(0, 0, 0), '12%': at(L.peak, 0.12, 0.24), '50%': at(L.peak * (1 - 0.5 * 0.38 / 0.48), 0.5, 1),
+      '60%': at(L.peak * 0.5, 0.6, 0.8), '100%': at(0, 1, 0) }, ms, p.late * ms)]} />;
+  }
   return (
-    <Animated.View style={{ position: 'absolute', left: Math.round(p.x * (w - 8)) + 4, bottom: h * 0.1, width: p.s, height: p.s * L.long, borderRadius: p.s, backgroundColor: INK[mode],
+    <Animated.View style={{ ...box,
       opacity: t.interpolate({ inputRange: [0, 0.12, 0.6, 1], outputRange: [0, L.peak, L.peak * 0.5, 0] }),
       transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -h * L.rise * p.k] }) },
         { translateX: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, L.sway * p.side, 0] }) }] }} />
@@ -109,7 +119,6 @@ export function DriveLight({ on, mode, level = 0 }: { on: boolean; mode: Mode; /
   const { width, height } = useWindowDimensions();
   const ember = useRef(new Animated.Value(on ? 1 : 0)).current;
   const flare = useRef(new Animated.Value(0)).current;
-  const breath = useRef(new Animated.Value(1)).current;
   const draw = useRef(new Animated.Value(0)).current, back = useRef(new Animated.Value(0)).current;
   const [flareInk, setFlareInk] = useState(INK.dynamic);
   const was = useRef({ on, mode });
@@ -123,23 +132,15 @@ export function DriveLight({ on, mode, level = 0 }: { on: boolean; mode: Mode; /
     if (reduceMotion) { ember.setValue(on ? 1 : 0); flare.setValue(0); return; }
     if (rising) {
       setFlareInk(INK.dynamic); flare.setValue(0);
-      Animated.parallel([Animated.timing(ember, { toValue: 1, duration: 1100, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }), wave(650, 1350)]).start();
-    } else if (turned) { setFlareInk(INK[mode]); flare.setValue(0); wave(420, 900).start(); }
-    else Animated.timing(ember, { toValue: on ? 1 : 0, duration: 650, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
+      Animated.parallel([Animated.timing(ember, { toValue: 1, duration: motion.show, easing: arrive, useNativeDriver: NATIVE }), wave(motion.move, 1.5 * motion.show)]).start();
+    } else if (turned) { setFlareInk(INK[mode]); flare.setValue(0); wave(motion.quick, motion.show).start(); }
+    else Animated.timing(ember, { toValue: on ? 1 : 0, duration: motion.move, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [on, mode, reduceMotion]);
-  useEffect(() => {
-    if (!on || reduceMotion) { breath.stopAnimation(); breath.setValue(1); return; }
-    const half = mode === 'dynamic' ? 1500 : mode === 'normal' ? 2600 : 3600;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breath, { toValue: 0.55, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
-      Animated.timing(breath, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
-    ]));
-    const t = setTimeout(() => loop.start(), 1200);
-    return () => { clearTimeout(t); loop.stop(); };
-  }, [on, mode, reduceMotion]);
+  const breath = useBreath(on && !reduceMotion, 2 * (mode === 'dynamic' ? 1500 : mode === 'normal' ? 2600 : 3600), 0.55, motion.show);
   /* the light follows the current, reading by reading */
+  const d = on ? Math.max(0, Math.min(1, level)) : 0, b = on ? Math.max(0, Math.min(1, -level)) : 0;
   useEffect(() => {
-    const d = on ? Math.max(0, Math.min(1, level)) : 0, b = on ? Math.max(0, Math.min(1, -level)) : 0;
+    if (WEB) return;
     if (reduceMotion) { draw.setValue(0); back.setValue(0); return; }
     Animated.parallel([
       Animated.timing(draw, { toValue: d, duration: 500, easing: Easing.linear, useNativeDriver: NATIVE }),
@@ -147,6 +148,10 @@ export function DriveLight({ on, mode, level = 0 }: { on: boolean; mode: Mode; /
     ]).start();
   }, [level, on, reduceMotion]);
   const fill = { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 };
+  /* on the web the light reaches each reading by a CSS transition of the same 500 ms: the browser draws the frames
+     in between, JavaScript writes one value per reading (round 18) */
+  const follow = (x: number) => ({ opacity: x < 0.08 ? (x / 0.08) * 0.3 : 0.3 + ((x - 0.08) / 0.92) * 0.7, transform: [{ translateY: height * 0.3 * (1 - x) }],
+    transitionProperty: 'opacity, transform', transitionDuration: reduceMotion ? '0ms' : '500ms', transitionTimingFunction: 'linear' } as object);
   const glow = (id: string, ink: string, cy: string, r: string, stops: [number, number][]) => (
     <Svg width="100%" height="100%">
       <Defs><RadialGradient id={id} cx="50%" cy={cy} r={r}>{stops.map(([o, a]) => <Stop key={o} offset={o} stopColor={ink} stopOpacity={a} />)}</RadialGradient></Defs>
@@ -158,28 +163,28 @@ export function DriveLight({ on, mode, level = 0 }: { on: boolean; mode: Mode; /
   return (
     <View pointerEvents="none" style={[fill, { overflow: 'hidden' }]}>
       {/* the ember of the car switched on, in the colour of the mode */}
-      {modes.map(m => <Ember key={m} show={on && mode === m} breath={breath} base={ember}>{glow(`dlE${m}`, INK[m], '100%', '72%', m === 'normal' ? [[0, 0.2], [0.5, 0.06], [1, 0]] : [[0, 0.46], [0.5, 0.15], [1, 0]])}</Ember>)}
+      <Animated.View style={[fill, breath]}>{modes.map(m => <Ember key={m} show={on && mode === m} base={ember}>{glow(`dlE${m}`, INK[m], '100%', '72%', m === 'normal' ? [[0, 0.2], [0.5, 0.06], [1, 0]] : [[0, 0.46], [0.5, 0.15], [1, 0]])}</Ember>)}</Animated.View>
       {/* the current: the light rises with the amperes drawn, and with those recovered */}
-      <Animated.View style={[fill, { opacity: draw.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.3, 1] }), transform: [{ translateY: draw.interpolate({ inputRange: [0, 1], outputRange: [height * 0.3, 0] }) }] }]}>
+      <Animated.View style={[fill, LAYER, WEB ? follow(d) : { opacity: draw.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.3, 1] }), transform: [{ translateY: draw.interpolate({ inputRange: [0, 1], outputRange: [height * 0.3, 0] }) }] }]}>
         {glow('dlDraw', INK.dynamic, '104%', '95%', [[0, 0.5], [0.4, 0.2], [0.75, 0.06], [1, 0]])}
       </Animated.View>
-      <Animated.View style={[fill, { opacity: back.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.3, 1] }), transform: [{ translateY: back.interpolate({ inputRange: [0, 1], outputRange: [height * 0.3, 0] }) }] }]}>
+      <Animated.View style={[fill, LAYER, WEB ? follow(b) : { opacity: back.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.3, 1] }), transform: [{ translateY: back.interpolate({ inputRange: [0, 1], outputRange: [height * 0.3, 0] }) }] }]}>
         {glow('dlBack', INK.efficiency, '104%', '95%', [[0, 0.5], [0.4, 0.2], [0.75, 0.06], [1, 0]])}
       </Animated.View>
       {/* the life of the mode: sparks rising from the foot of the screen */}
       {on && !reduceMotion && !(light && mode === 'normal') ? SPARK.slice(0, LIFE[mode].n).map((_, i) => <Spark key={`${mode}${i}`} i={i} mode={mode} h={height} w={width} />) : null}
       {/* the fire taking, and the wave of a new mode: it rises from the foot of the screen, then falls back */}
-      <Animated.View style={[fill, { opacity: flare, transform: [{ translateY: flare.interpolate({ inputRange: [0, 1], outputRange: [height * 0.45, 0] }) }] }]}>
+      <Animated.View style={[fill, LAYER, { opacity: flare, transform: [{ translateY: flare.interpolate({ inputRange: [0, 1], outputRange: [height * 0.45, 0] }) }] }]}>
         {glow(`dlFlare${flareInk.slice(1)}`, flareInk, '104%', '105%', flareInk === INK.normal ? [[0, 0.3], [0.35, 0.14], [0.7, 0.05], [1, 0]] : [[0, 0.62], [0.35, 0.3], [0.7, 0.1], [1, 0]])}
       </Animated.View>
     </View>
   );
 }
-function Ember({ show, breath, base, children }: { show: boolean; breath: Animated.Value; base: Animated.Value; children: ReactNode }) {
+function Ember({ show, base, children }: { show: boolean; base: Animated.Value; children: ReactNode }) {
   const { reduceMotion } = usePrefs();
   const a = useRef(new Animated.Value(show ? 1 : 0)).current;
-  useEffect(() => { reduceMotion ? a.setValue(show ? 1 : 0) : Animated.timing(a, { toValue: show ? 1 : 0, duration: 700, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start(); }, [show, reduceMotion]);
-  return <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: Animated.multiply(Animated.multiply(a, base), breath) }}>{children}</Animated.View>;
+  useEffect(() => { reduceMotion ? a.setValue(show ? 1 : 0) : Animated.timing(a, { toValue: show ? 1 : 0, duration: motion.move, easing: arrive, useNativeDriver: NATIVE }).start(); }, [show, reduceMotion]);
+  return <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: Animated.multiply(a, base), ...LAYER }}>{children}</Animated.View>;
 }
 
 /* ---------- confirmation: the system alert on iOS and Android, an equivalent dialog on the web ---------- */
@@ -191,7 +196,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const [a, setA] = useState<Ask | null>(null);
   const { c, reduceMotion } = usePrefs();
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { if (a) { v.setValue(reduceMotion ? 1 : 0); Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(); } }, [a]);
+  useEffect(() => { if (a) { v.setValue(reduceMotion ? 1 : 0); Animated.timing(v, { toValue: 1, duration: motion.move, easing: arrive, useNativeDriver: NATIVE }).start(); } }, [a]);
   const ask = (x: Ask) => {
     if (Platform.OS !== 'web') { Alert.alert(x.title, x.text, [{ text: x.no, style: 'cancel' }, { text: x.ok, style: 'destructive', onPress: x.then }]); return; }
     setA(x);
@@ -238,7 +243,7 @@ export function Enter({ index = 0, children, style }: { index?: number; children
   const a = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
     if (reduceMotion) { a.stopAnimation(); a.setValue(1); return; }
-    Animated.timing(a, { toValue: 1, duration: 720, delay: 60 + index * 90, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(a, { toValue: 1, duration: motion.move, delay: Math.min(index, 4) * 40, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [reduceMotion]);
   return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>{children}</Animated.View>;
 }

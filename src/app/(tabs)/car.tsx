@@ -19,7 +19,7 @@ import { usePrefs } from '../../ui/prefs';
 import { useLook } from '../../ui/dash';
 import { Screen } from '../../ui/Screen';
 import { Enter } from '../../ui/parts';
-import { font, radius, size, space } from '../../ui/theme';
+import { arrive, font, motion, radius, size, space } from '../../ui/theme';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
 export default liveWhileInView(function MyCar() {
@@ -112,14 +112,14 @@ function Opening({ width: P, greeting: hi, name }: { width: number; greeting: st
   const swap = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (reduceMotion) { open.stopAnimation(); open.setValue(1); return; }
-    Animated.timing(open, { toValue: 1, duration: 1400, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(open, { toValue: 1, duration: motion.show, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [reduceMotion]);
   useEffect(() => {
     if (shown.current === photo) return;
     const old = shown.current; shown.current = photo;
     if (reduceMotion) return;
     setPrev(old); swap.setValue(0);
-    Animated.timing(swap, { toValue: 1, duration: 900, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(() => setPrev(null));
+    Animated.timing(swap, { toValue: 1, duration: motion.move, easing: arrive, useNativeDriver: NATIVE }).start(() => setPrev(null));
   }, [photo]);
   const img = (src: any, opacity: any) => (
     <Animated.Image source={src} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, width: P, height: ph, opacity }} />

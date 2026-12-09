@@ -14,10 +14,11 @@ import { COLD, HOT } from './gauges';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
-import { font, radius, size, space } from './theme';
+import { arrive, font, motion, radius, size, space } from './theme';
+import { cssLoop, LAYER, useBreath, WEB } from './loop';
 
 /** The two curves of the app's movement: arriving (fast, then settling) and moving from one place to another. */
-export const ARRIVE = Easing.bezier(0.22, 1, 0.36, 1);
+export const ARRIVE = arrive;
 export const MOVE = Easing.bezier(0.65, 0, 0.35, 1);
 
 /** A ring of short marks around a control. `lit` (0 to 1) lights them one after the other, clockwise from the top. */
@@ -53,7 +54,7 @@ function Caption({ value, opens }: { value: string; opens?: boolean }) {
 const FLAME = 'M12 3c1 3.2 4.6 5 4.6 9.3A4.6 4.6 0 0 1 12 17a4.6 4.6 0 0 1-4.6-4.7c0-1.8.9-3 1.8-4 .3 1.4 1 2.2 1.7 2.4C10.6 8.3 11 5.3 12 3z';
 
 /** A value that glides to its target on the native thread (MOVE), or jumps there with reduced motion. */
-function useGlideTo(target: number, duration = 560, easing = MOVE) {
+function useGlideTo(target: number, duration = motion.quick, easing = ARRIVE) {
   const { reduceMotion } = usePrefs();
   const a = useRef(new Animated.Value(target)).current;
   useEffect(() => {
@@ -71,36 +72,29 @@ export function StartDial({ on, size: S, onPress }: { on: boolean; size: number;
   const { c, reduceMotion } = usePrefs();
   const p = useRef(new Animated.Value(on ? 1 : 0)).current;
   const wave = useRef(new Animated.Value(on ? 1 : 0)).current;
-  const breath = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (reduceMotion) { p.setValue(on ? 1 : 0); wave.setValue(on ? 1 : 0); return; }
     Animated.parallel([
-      Animated.timing(p, { toValue: on ? 1 : 0, duration: on ? 900 : 520, easing: on ? ARRIVE : MOVE, useNativeDriver: NATIVE }),
-      Animated.timing(wave, { toValue: on ? 1 : 0, duration: on ? 1600 : 520, easing: on ? Easing.out(Easing.cubic) : MOVE, useNativeDriver: NATIVE })
+      Animated.timing(p, { toValue: on ? 1 : 0, duration: on ? motion.show : motion.move, easing: ARRIVE, useNativeDriver: NATIVE }),
+      Animated.timing(wave, { toValue: on ? 1 : 0, duration: on ? 2 * motion.show : motion.move, easing: on ? Easing.out(Easing.cubic) : ARRIVE, useNativeDriver: NATIVE })
     ]).start();
   }, [on, reduceMotion]);
-  useEffect(() => {
-    if (!on || reduceMotion) { breath.stopAnimation(); breath.setValue(1); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breath, { toValue: 0.6, duration: 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
-      Animated.timing(breath, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
-    ]));
-    const t = setTimeout(() => loop.start(), 1600);
-    return () => { clearTimeout(t); loop.stop(); };
-  }, [on, reduceMotion]);
+  /* the breath starts when the light has opened (2 x motion.show) */
+  const breath = useBreath(on && !reduceMotion, 4800, 0.6, 2 * motion.show);
   const R = S / 2, ring = S * 0.37, btn = S * 0.25, fl = S * 0.3, halo = S * 1.5;
   return (
     <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: S + space.s3 }} accessible
       accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Start button. ${on ? 'Car ready' : 'Car off'}`}>
       <View style={{ width: S, height: S }}>
         {/* the soft light behind the control: it opens out from the button, then breathes */}
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: R - halo / 2, top: R - halo / 2, width: halo, height: halo,
-          opacity: Animated.multiply(wave.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.75, 0.5] }), breath),
-          transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }] }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: R - halo / 2, top: R - halo / 2, width: halo, height: halo }, breath]}>
+        <Animated.View style={[{ width: halo, height: halo, opacity: wave.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.75, 0.5] }),
+          transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }] }, LAYER]}>
           <Svg width={halo} height={halo}>
             <Defs><RadialGradient id="sdHalo" cx="50%" cy="50%" r="50%"><Stop offset="0.2" stopColor={HOT} stopOpacity={0.5} /><Stop offset="0.55" stopColor={HOT} stopOpacity={0.14} /><Stop offset="1" stopColor={HOT} stopOpacity={0} /></RadialGradient></Defs>
             <Circle cx={halo / 2} cy={halo / 2} r={halo / 2} fill="url(#sdHalo)" />
           </Svg>
+        </Animated.View>
         </Animated.View>
         <Marks S={S} />
         <Svg width={S} height={S} style={{ position: 'absolute', top: 0, left: 0 }}>
@@ -233,7 +227,7 @@ export function ModeDial({ mode, name, size: S, onPress, demo, caption = true }:
   const trim = useSkin().trim;
   const a = useGlideTo(DNA_AT[mode], 620);
   const press = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => (reduceMotion ? null : Animated.timing(press, { toValue: v, duration: v === 1 ? 320 : 120, easing: ARRIVE, useNativeDriver: NATIVE }).start());
+  const to = (v: number) => (reduceMotion ? null : Animated.timing(press, { toValue: v, duration: v === 1 ? motion.quick : motion.tap, easing: ARRIVE, useNativeDriver: NATIVE }).start());
   const rl = S * 0.47, m = S * 0.64;
   return (
     <Animated.View style={{ transform: [{ scale: press }] }}>
@@ -276,8 +270,9 @@ export function BatteryBar({ soc, charging, height: H = 44 }: { soc: number; cha
   const [w, setW] = useState(0);
   const grow = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   const run = useRef(new Animated.Value(0)).current;
-  useEffect(() => { if (reduceMotion) { grow.stopAnimation(); grow.setValue(1); } else Animated.timing(grow, { toValue: 1, duration: 1200, delay: 200, easing: ARRIVE, useNativeDriver: NATIVE }).start(); }, [reduceMotion]);
+  useEffect(() => { if (reduceMotion) { grow.stopAnimation(); grow.setValue(1); } else Animated.timing(grow, { toValue: 1, duration: motion.show, easing: ARRIVE, useNativeDriver: NATIVE }).start(); }, [reduceMotion]);
   useEffect(() => {
+    if (WEB) return;
     if (!charging || reduceMotion) { run.stopAnimation(); run.setValue(0); return; }
     const loop = Animated.loop(Animated.timing(run, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }));
     loop.start(); return () => loop.stop();
@@ -300,8 +295,9 @@ export function BatteryBar({ soc, charging, height: H = 44 }: { soc: number; cha
               <View style={{ position: 'absolute', left: 0, width: Math.min(fw, rw - gap), height: thick, borderRadius: 1.5, backgroundColor: HOT }} />
               {fw > rw ? <View style={{ position: 'absolute', left: rw, width: fw - rw, height: thick, borderRadius: 1.5, backgroundColor: c.fg }} /> : null}
               {charging && !reduceMotion ? (
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: 36, height: thick, backgroundColor: c.bg, opacity: 0.45,
-                  transform: [{ translateX: run.interpolate({ inputRange: [0, 1], outputRange: [-36, Math.max(36, fw)] }) }] }} />
+                <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: 36, height: thick, backgroundColor: c.bg, opacity: 0.45 },
+                  WEB ? cssLoop({ '0%': { transform: [{ translateX: -36 }] }, '100%': { transform: [{ translateX: Math.max(36, fw) }] } }, 2400, 0, 'ease-in-out', 'transform')
+                    : { transform: [{ translateX: run.interpolate({ inputRange: [0, 1], outputRange: [-36, Math.max(36, fw)] }) }] }]} />
               ) : null}
             </Animated.View>
           </>
@@ -348,12 +344,12 @@ export function AcKnob({ on, onChange, size: S = 100 }: { on: boolean; onChange:
   );
 }
 
-/** Content that opens and closes smoothly: its height and its opacity move together, slowly, without a bounce. */
+/** Content that opens and closes smoothly: its height and its opacity move together, quickly, without a bounce. */
 export function Reveal({ open, children, style }: { open: boolean; children: ReactNode; style?: object }) {
   const { reduceMotion } = usePrefs();
   const [h, setH] = useState(0);
   const a = useRef(new Animated.Value(open ? 1 : 0)).current;
-  useEffect(() => { reduceMotion ? a.setValue(open ? 1 : 0) : Animated.timing(a, { toValue: open ? 1 : 0, duration: 460, easing: MOVE, useNativeDriver: false }).start(); }, [open, reduceMotion]);
+  useEffect(() => { reduceMotion ? a.setValue(open ? 1 : 0) : Animated.timing(a, { toValue: open ? 1 : 0, duration: motion.move, easing: ARRIVE, useNativeDriver: false }).start(); }, [open, reduceMotion]);
   return (
     <Animated.View style={[{ height: a.interpolate({ inputRange: [0, 1], outputRange: [0, h] }), opacity: a, overflow: 'hidden' }, style]} pointerEvents={open ? 'auto' : 'none'}
       accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}>
@@ -367,7 +363,7 @@ export function Disclosure({ title, children, style }: { title: string; children
   const { c, reduceMotion } = usePrefs();
   const [open, setOpen] = useState(false);
   const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => { reduceMotion ? a.setValue(open ? 1 : 0) : Animated.timing(a, { toValue: open ? 1 : 0, duration: 420, easing: MOVE, useNativeDriver: NATIVE }).start(); }, [open]);
+  useEffect(() => { reduceMotion ? a.setValue(open ? 1 : 0) : Animated.timing(a, { toValue: open ? 1 : 0, duration: motion.move, easing: ARRIVE, useNativeDriver: NATIVE }).start(); }, [open]);
   return (
     <View style={style}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title} onPress={() => { tick(); setOpen(o => !o); }}
@@ -385,20 +381,11 @@ export function Disclosure({ title, children, style }: { title: string; children
 /** A notice: something to do at the car. The one that applies now carries a dot that breathes. */
 export function Notice({ text, now }: { text: string; now?: boolean }) {
   const { c, reduceMotion } = usePrefs();
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!now || reduceMotion) { pulse.stopAnimation(); pulse.setValue(0); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
-      Animated.timing(pulse, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE })
-    ]));
-    loop.start(); return () => loop.stop();
-  }, [now, reduceMotion]);
+  const pulse = useBreath(!!now && !reduceMotion, 2200, 0.3);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s3, paddingHorizontal: space.margin, paddingTop: space.s1, paddingBottom: space.s3, borderTopWidth: 0 }} accessible accessibilityLabel={text}>
       <View style={{ width: size.dot + 8, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={{ width: size.dot, height: size.dot, borderRadius: size.dot, backgroundColor: now ? c.fg : 'transparent', borderWidth: now ? 0 : 1.5, borderColor: c.fg3,
-          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.3] }) }} />
+        <Animated.View style={[{ width: size.dot, height: size.dot, borderRadius: size.dot, backgroundColor: now ? c.fg : 'transparent', borderWidth: now ? 0 : 1.5, borderColor: c.fg3 }, pulse]} />
       </View>
       <T v="sub" tone={now ? 'fg' : 'fg2'} style={{ flex: 1 }}>{text}</T>
     </View>

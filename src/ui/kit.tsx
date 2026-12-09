@@ -9,7 +9,8 @@ import { NATIVE, thud, tick } from './haptics';
 import { usePrefs } from './prefs';
 import { ON_METAL, useLook } from './dash';
 import { CONTROL, skinOf } from './skin';
-import { font, radius, size, space, type } from './theme';
+import { arrive, font, motion, radius, size, space, type } from './theme';
+import { cssLoop, WEB } from './loop';
 
 /* ---------- text: three voices with fixed roles ---------- */
 type Voice = 'title' | 'lead' | 'name' | 'section' | 'body' | 'sub' | 'foot' | 'caption' | 'value' | 'button' | 'fig' | 'hero' | 'tab' | 'unit';
@@ -61,7 +62,7 @@ export function Roll({ value, v = 'value', style, tone }: { value: string; v?: V
     const steady = now - lastAt.current > 1500; lastAt.current = now;
     if (reduceMotion || !steady || isNaN(o) || isNaN(n) || o === n) return;
     a.setValue(n > o ? 1 : -1);
-    Animated.timing(a, { toValue: 0, duration: 260, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(a, { toValue: 0, duration: motion.quick, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
   }, [value]);
   return (
     <Animated.View style={{ opacity: a.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.35, 1, 0.35] }), transform: [{ translateY: a.interpolate({ inputRange: [-1, 1], outputRange: [-5, 5] }) }] }}>
@@ -99,7 +100,7 @@ export function Section({ title, note, children, style }: { title?: string; note
 
 function usePress(reduce: boolean) {
   const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => (reduce ? s.setValue(1) : Animated.timing(s, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start());
+  const to = (v: number) => (reduce ? s.setValue(1) : Animated.timing(s, { toValue: v, duration: v < 1 ? motion.tap : motion.quick, easing: arrive, useNativeDriver: NATIVE }).start());
   return { s, onPressIn: () => to(0.97), onPressOut: () => to(1) };
 }
 
@@ -183,7 +184,7 @@ function OdoSlot({ ch, w, h, fs, dir, still, color }: { ch: string; w?: number; 
     if (first.current) { first.current = false; return; }
     if (still) { a.setValue(1); return; }
     a.setValue(0);
-    Animated.timing(a, { toValue: 1, duration: 320, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(a, { toValue: 1, duration: motion.quick, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [ch, still]);
   const txt = { fontFamily: font.din, fontSize: fs, lineHeight: h, color, textAlign: 'center' as const };
   const travel = h * 0.6 * dir;
@@ -247,7 +248,7 @@ export function Segmented<V extends string | number>({ value, options, onChange,
   const [w, setW] = useState(0);
   const i = Math.max(0, options.findIndex(o => o[0] === value));
   const x = useRef(new Animated.Value(i)).current;
-  useEffect(() => { reduceMotion ? x.setValue(i) : Animated.timing(x, { toValue: i, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start(); }, [i]);
+  useEffect(() => { reduceMotion ? x.setValue(i) : Animated.timing(x, { toValue: i, duration: motion.quick, easing: arrive, useNativeDriver: NATIVE }).start(); }, [i]);
   const seg = (w - 6) / options.length;
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
@@ -327,9 +328,10 @@ export function Level({ soc, charging, fromZero, scale = true }: { soc: number; 
   useEffect(() => {
     if (reduceMotion) { fill.setValue(soc); return; }
     const d = opening.current; opening.current = false;
-    Animated.timing(fill, { toValue: soc, duration: d ? 1000 : 700, delay: d ? 250 : 0, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(fill, { toValue: soc, duration: d ? motion.show : motion.move, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
   }, [soc]);
   useEffect(() => {
+    if (WEB) return;
     if (!charging || reduceMotion) { sheen.stopAnimation(); sheen.setValue(0); return; }
     const loop = Animated.loop(Animated.timing(sheen, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }));
     loop.start(); return () => loop.stop();
@@ -341,8 +343,9 @@ export function Level({ soc, charging, fromZero, scale = true }: { soc: number; 
         <Animated.View style={{ height: 12, borderRadius: 6, backgroundColor: c.fg, overflow: 'hidden', width: w || '100%', opacity: w ? 1 : 0,
           transform: [{ translateX: fill.interpolate({ inputRange: [0, 100], outputRange: [-(w || 1), 0] }) }] }}>
           {charging && !reduceMotion ? (
-            <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 60, backgroundColor: c.bg, opacity: 0.28,
-              transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-80, Math.max(80, w)] }) }, { skewX: '-20deg' }] }} />
+            <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, width: 60, backgroundColor: c.bg, opacity: 0.28 },
+              WEB ? cssLoop({ '0%': { transform: [{ translateX: -80 }, { skewX: '-20deg' }] }, '100%': { transform: [{ translateX: Math.max(80, w) }, { skewX: '-20deg' }] } }, 2400, 0, 'ease-in-out', 'transform')
+                : { transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-80, Math.max(80, w)] }) }, { skewX: '-20deg' }] }]} />
           ) : null}
         </Animated.View>
       </View>
@@ -360,7 +363,7 @@ export function Share({ label, pct, detail }: { label: string; pct: number; deta
   const { c, reduceMotion } = usePrefs();
   const a = useRef(new Animated.Value(reduceMotion ? pct : 0)).current;
   const [w, setW] = useState(0);
-  useEffect(() => { reduceMotion ? a.setValue(pct) : Animated.timing(a, { toValue: pct, duration: 600, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start(); }, [pct]);
+  useEffect(() => { reduceMotion ? a.setValue(pct) : Animated.timing(a, { toValue: pct, duration: motion.move, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start(); }, [pct]);
   return (
     <View style={[st.row, { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', gap: space.s2 }]} accessible accessibilityLabel={`${label}, ${Math.round(pct)} percent${detail ? `, ${detail}` : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>

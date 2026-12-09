@@ -14,7 +14,7 @@
    like a counter.
    Readings arrive twice a second; sector and needle glide between them on the UI thread (Reanimated): three
    animated paths a dial. When the car is switched on the lines sweep to the end of the scale and back. */
-import { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Reanimated, { Easing, SharedValue, useAnimatedProps, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Line, Path } from 'react-native-svg';
@@ -23,7 +23,8 @@ import { deg, deg1, speedN, speedU } from './format';
 import { Odo, T } from './kit';
 import { usePrefs } from './prefs';
 import { Binnacle } from './dash';
-import { font } from './theme';
+import { font, motion } from './theme';
+import { WEB } from './loop';
 
 const APath = Reanimated.createAnimatedComponent(Path);
 
@@ -66,6 +67,42 @@ function Sector({ D, r, w, v, sweep, zero, side, color, clip }: { D: number; r: 
   return <APath d={arc(R, r, START, START + SWEEP)} stroke={color} strokeWidth={w} fill="none" clipPath={clip} animatedProps={props} />;
 }
 
+/* On the web (round 18) the lit sector and the needle are not redrawn by JavaScript at every frame: each reading
+   sets their final place once and a CSS transition of the same duration draws the frames in between. */
+type Glide = { ms: number; ease: string };
+/* react-native-svg passes style to the element on the web; its types do not list it */
+const WPath = Path as unknown as React.ComponentType<React.ComponentProps<typeof Path> & { style?: object }>;
+const ease = (g: Glide, props: string) => ({ transitionProperty: props, transitionDuration: `${g.ms}ms`, transitionTimingFunction: g.ease });
+function WebSector({ D, r, w, v, s, zero, side, color, clip, g }: { D: number; r: number; w: number; v: number; s: number; zero: number; side: 1 | -1; color: string; clip: string; g: Glide }) {
+  const R = D / 2, per = (2 * Math.PI * r) / 360, total = SWEEP * per;
+  const far = side > 0 ? zero + s * (START + SWEEP - zero) : zero - s * (zero - START);
+  const raw = Math.min(START + SWEEP, Math.max(START, v)), a = side > 0 ? Math.max(raw, far) : Math.min(raw, far);
+  const len = Math.max(0, side > 0 ? a - zero : zero - a) * per;
+  return <WPath d={arc(R, r, START, START + SWEEP)} stroke={color} strokeWidth={w} fill="none" clipPath={clip}
+    strokeDasharray={`${len} ${2 * total}`} strokeDashoffset={-((side > 0 ? zero : a) - START) * per} style={ease(g, 'stroke-dasharray, stroke-dashoffset') as object} />;
+}
+function WebNeedle({ D, r0, r1, v, s, lead, color, g }: { D: number; r0: number; r1: number; v: number; s: number; lead: boolean; color: string; g: Glide }) {
+  const R = D / 2, raw = Math.min(START + SWEEP, Math.max(START, v)), a = lead ? Math.max(raw, START + s * SWEEP) : raw;
+  return <WPath d={`M${R} ${R - r0}L${R} ${R - r1}`} stroke={color} strokeWidth={Math.max(3, D * 0.011)} strokeLinecap="round" fill="none"
+    style={{ transform: `rotate(${a}deg)`, transformOrigin: `${R}px ${R}px`, ...ease(g, 'transform') } as object} />;
+}
+/** On the web: the sweep of the switching on, as two steps of a transition (out to the end of the scale, then back). */
+function useWebSweep(wake: boolean | undefined, reduce: boolean, set?: boolean): [number, Glide] {
+  const [phase, setPhase] = useState(0), was = useRef(wake);
+  useEffect(() => {
+    if (WEB && wake && was.current === false && !reduce) {
+      setPhase(1);
+      const t = setTimeout(() => setPhase(2), motion.show * 0.75), u = setTimeout(() => setPhase(0), motion.show * 1.75);
+      was.current = wake; return () => { clearTimeout(t); clearTimeout(u); };
+    }
+    was.current = wake;
+  }, [wake]);
+  if (reduce) return [0, { ms: 0, ease: 'linear' }];
+  if (phase === 1) return [1, { ms: motion.show * 0.75, ease: 'cubic-bezier(0.33, 1, 0.68, 1)' }];
+  if (phase === 2) return [0, { ms: motion.show, ease: 'cubic-bezier(0.65, 0, 0.35, 1)' }];
+  return [0, set ? { ms: motion.move, ease: 'cubic-bezier(0.33, 1, 0.68, 1)' } : { ms: 500, ease: 'linear' }];
+}
+
 /** The needle: a thick line across the whole disc at the reading. */
 function Needle({ D, r0, r1, v, sweep, lead, color }: { D: number; r0: number; r1: number; v: SharedValue<number>; sweep: SharedValue<number>; lead: boolean; color: string }) {
   const R = D / 2;
@@ -82,7 +119,7 @@ function useGlide(to: number, set?: boolean) {
   const { reduceMotion } = usePrefs();
   const v = useSharedValue(to);
   useEffect(() => {
-    v.value = reduceMotion ? to : set ? withTiming(to, { duration: 420, easing: Easing.bezier(0.33, 1, 0.68, 1) }) : withTiming(to, { duration: 500, easing: Easing.linear });
+    v.value = reduceMotion || WEB ? to : set ? withTiming(to, { duration: motion.move, easing: Easing.bezier(0.33, 1, 0.68, 1) }) : withTiming(to, { duration: 500, easing: Easing.linear });
   }, [to, reduceMotion]);
   return v;
 }
@@ -114,9 +151,11 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
   const R = D / 2, H = dialH(D);
   const vh = useGlide(Math.max(zero, hi), set), vl = useGlide(Math.min(zero, lo), set), vn = useGlide(needle, set);
   const sweep = useSharedValue(0), was = useRef(wake);
+  const [ws, wg] = useWebSweep(wake, reduceMotion, set);
+  const hiV = Math.max(zero, hi), loV = Math.min(zero, lo);
   useEffect(() => {
-    if (wake && was.current === false && !reduceMotion)
-      sweep.value = withSequence(withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }), withTiming(0, { duration: 850, easing: Easing.inOut(Easing.cubic) }));
+    if (wake && was.current === false && !reduceMotion && !WEB)
+      sweep.value = withSequence(withTiming(1, { duration: motion.show * 0.75, easing: Easing.out(Easing.cubic) }), withTiming(0, { duration: motion.show, easing: Easing.inOut(Easing.cubic) }));
     was.current = wake;
   }, [wake]);
   const fs = numFs(D), lh = Math.round(fs * 1.3);
@@ -138,9 +177,15 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
         {lines.map(r => <Path key={r} d={arc(R, r, START, START + SWEEP)} stroke={c.fg} strokeOpacity={span ? 0.15 : 0.32} strokeWidth={1} fill="none" />)}
         {span ? lines.map(r => <Path key={r} d={arc(R, r, span[0], span[1])} stroke={c.fg} strokeOpacity={0.36} strokeWidth={1} fill="none" />) : null}
         {red ? <Path d={arc(R, rm, red[0], red[1])} stroke={redColor} strokeOpacity={0.5} strokeWidth={bw} fill="none" clipPath={`url(#r${id})`} /> : null}
-        <Sector D={D} r={rm} w={bw} v={vh} sweep={sweep} zero={zero} side={1} color={hiColor} clip={`url(#r${id})`} />
-        {zero > START ? <Sector D={D} r={rm} w={bw} v={vl} sweep={sweep} zero={zero} side={-1} color={loColor} clip={`url(#r${id})`} /> : null}
-        <Needle D={D} r0={rIn} r1={rOut + 1} v={vn} sweep={sweep} lead={zero === START} color={needleColor} />
+        {WEB ? <>
+          <WebSector D={D} r={rm} w={bw} v={hiV} s={ws} zero={zero} side={1} color={hiColor} clip={`url(#r${id})`} g={wg} />
+          {zero > START ? <WebSector D={D} r={rm} w={bw} v={loV} s={ws} zero={zero} side={-1} color={loColor} clip={`url(#r${id})`} g={wg} /> : null}
+          <WebNeedle D={D} r0={rIn} r1={rOut + 1} v={needle} s={ws} lead={zero === START} color={needleColor} g={wg} />
+        </> : <>
+          <Sector D={D} r={rm} w={bw} v={vh} sweep={sweep} zero={zero} side={1} color={hiColor} clip={`url(#r${id})`} />
+          {zero > START ? <Sector D={D} r={rm} w={bw} v={vl} sweep={sweep} zero={zero} side={-1} color={loColor} clip={`url(#r${id})`} /> : null}
+          <Needle D={D} r0={rIn} r1={rOut + 1} v={vn} sweep={sweep} lead={zero === START} color={needleColor} />
+        </>}
         {cuts.slice(0, -1).map((a0, k) => {
           const a1 = cuts[k + 1], from = a0 + (k === 0 && !scale.some(m => Math.abs(m.a - a0) < 0.5) ? 0 : gapA), to = a1 - gapA;
           return to > from ? <Path key={k} d={arc(R, rRed, from, to)} stroke={redColor} strokeWidth={D * MAJOR} fill="none" /> : null;

@@ -11,7 +11,7 @@ import { Enter } from '../ui/parts';
 import { OnPhoto, Prefs, usePrefs } from '../ui/prefs';
 import { Carbon } from '../ui/dash';
 import { skinOf } from '../ui/skin';
-import { font, radius, size, space, textSizes } from '../ui/theme';
+import { arrive, font, motion, radius, size, space, textSizes } from '../ui/theme';
 import { CARS, CarId, Use } from '../vehicle/simulated';
 import { modeName } from '../ui/format';
 import { useVehicle } from '../vehicle/VehicleProvider';
@@ -95,7 +95,7 @@ export default function Settings() {
 function CloseButton({ onPress }: { onPress: () => void }) {
   const { c } = usePrefs();
   const press = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.timing(press, { toValue: v, duration: 380, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: NATIVE }).start();
+  const to = (v: number) => Animated.timing(press, { toValue: v, duration: v < 1 ? motion.tap : motion.quick, easing: arrive, useNativeDriver: NATIVE }).start();
   return (
     <Animated.View style={{ position: 'absolute', right: space.s3, bottom: (size.topBar - size.hit) / 2, transform: [{ scale: press }] }}>
       <Pressable onPress={onPress} onPressIn={() => to(0.9)} onPressOut={() => to(1)} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={6}

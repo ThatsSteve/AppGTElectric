@@ -8,7 +8,7 @@ import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
 import { ON_METAL, useLook } from './dash';
-import { radius, size } from './theme';
+import { arrive, motion, radius, size } from './theme';
 
 /* The app's own marks, one hand: a 24 grid, a 1.3 line, round ends.
    Drive is the Totem steering wheel, three spokes each cut by a slot. Battery is the battery with the bolt: what
@@ -45,7 +45,7 @@ export function TabBar({ state, navigateToTab }: { state: any; navigateToTab: (k
   useEffect(() => {
     if (first) { setFirst(false); x.setValue(state.index); return; }
     if (reduceMotion) { x.setValue(state.index); return; }
-    Animated.timing(x, { toValue: state.index, duration: 480, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
+    Animated.timing(x, { toValue: state.index, duration: motion.quick, easing: arrive, useNativeDriver: NATIVE }).start();
   }, [state.index]);
 
   return (

@@ -1,3 +1,5 @@
+import { Easing } from 'react-native';
+
 /* Totem GT Electric, owner app. Design tokens.
    Same values as app/kit/tokens.json. Reasons and measured criteria: app/METODO.md. */
 
@@ -48,11 +50,15 @@ export const palettes: Record<'dark' | 'light', Palette> = {
   }
 };
 
-export const motion = {
-  press: 120, move: 400, sheet: 500, level: 900,
-  out: [0.16, 1, 0.3, 1] as const, // things arriving
-  spring: { damping: 16, stiffness: 180, mass: 1 } // things released
-};
+/* Motion (round 18; owner: the animations were cumbersome and slow to answer). Every duration is one of these.
+   A response to a touch starts at full speed and slows into place (arrive), never slowly at first, and nothing
+   waits before it starts.
+   tap: the press of a control, under 0.1 s, the limit within which an answer feels instantaneous (Nielsen, 1993).
+   quick: a small part changing state (switch, segmented control, lever, tab marker): Material 3 short band.
+   move: a panel opening, a screen's content arriving, a dialog: Material 3 medium band (250 to 400 ms).
+   show: what the car announces rather than the hand (the car waking, a level filling): it may take longer. */
+export const motion = { tap: 90, quick: 220, move: 300, show: 600 };
+export const arrive = Easing.bezier(0.22, 1, 0.36, 1);
 
 /** Six text sizes for platforms without a system setting; on iOS and Android the system size also applies. */
 export const textSizes = [
