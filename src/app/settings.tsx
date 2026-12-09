@@ -1,25 +1,24 @@
-/* Settings, from what concerns the car to what concerns the app:
-   your car; notifications; display; then the demonstration controls and the facts about the app. */
+/* Settings, from what concerns the car to what concerns the app: your car; notifications; display; the facts
+   about the app. What serves the development (choice of the car, simulated car) is at the foot of My car. */
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, View } from 'react-native';
+import { useRef } from 'react';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { NATIVE, thud, tick } from '../ui/haptics';
+import Svg, { Path } from 'react-native-svg';
+import { NATIVE, tick } from '../ui/haptics';
 import { DataRow, Group, Section, Segmented, SwitchRow, T } from '../ui/kit';
+import { Enter } from '../ui/parts';
 import { OnPhoto, Prefs, usePrefs } from '../ui/prefs';
 import { skinOf } from '../ui/skin';
 import { font, radius, size, space, textSizes } from '../ui/theme';
 import { CARS, CarId, Use } from '../vehicle/simulated';
 import { modeName } from '../ui/format';
-import { ACCESS, useVehicle } from '../vehicle/VehicleProvider';
+import { useVehicle } from '../vehicle/VehicleProvider';
 
 export default function Settings() {
   const { c, prefs, set } = usePrefs();
-  const { state: s, client } = useVehicle();
+  const { state: s } = useVehicle();
   const insets = useSafeAreaInsets();
-  const [speed, setSpeed] = useState(client.speed);
-  const [use, setUse] = useState<Use>(client.demoUse);
   const close = () => { tick(); router.canGoBack() ? router.back() : router.replace('/'); };
   const notify = (p: Partial<Prefs['notify']>) => set({ notify: { ...prefs.notify, ...p } });
 
@@ -33,25 +32,17 @@ export default function Settings() {
 
       <ScrollView contentContainerStyle={{ padding: space.margin, paddingTop: 0, paddingBottom: insets.bottom + space.s9 }}>
         <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center' }}>
-          {ACCESS.kind === 'test' ? (
-            <Section style={{ marginTop: space.s4 }} title="Your car" note="Test access: every car. An owner's app is linked to the chassis number of their car and opens that car only.">
-              <View accessibilityRole="radiogroup" accessibilityLabel="Car" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s3 }}>
-                {ACCESS.cars.map(id => <CarCard key={id} id={id} on={s.car.id === id} onPress={() => { thud(); client.demoSetCar(id); }} />)}
-              </View>
-            </Section>
-          ) : (
-            <Section style={{ marginTop: space.s4 }} title="Your car">
-              <Group><DataRow label={s.car.name} value={s.car.chassis} /><DataRow label="Owner" value={s.car.owner} /></Group>
-            </Section>
-          )}
+          <Enter index={0}><Section style={{ marginTop: space.s4 }} title="Your car">
+            <Group><DataRow label={s.car.name} value={s.car.chassis} /><DataRow label="Owner" value={s.car.owner} /></Group>
+          </Section></Enter>
 
-          <Section title="Notifications" note="Sent when the car reports a change in its charging.">
+          <Enter index={1}><Section title="Notifications" note="Sent when the car reports a change in its charging.">
             <Group>
               <SwitchRow label="Charging complete" detail="When the battery is full" on={prefs.notify.charged} onChange={v => notify({ charged: v })} />
               <SwitchRow label="Charging stopped" detail="When charging ends before the battery is full" on={prefs.notify.interrupted} onChange={v => notify({ interrupted: v })} />
             </Group>
-          </Section>
-          <Section title="Display" note="Auto follows the phone. On iOS and Android the text size chosen in the phone's settings applies as well.">
+          </Section></Enter>
+          <Enter index={2}><Section title="Display" note="Auto follows the phone. On iOS and Android the text size chosen in the phone's settings applies as well.">
             <Group>
               <View style={{ padding: space.s3, gap: space.s3 }}>
                 <Segmented label="Theme" value={prefs.theme} onChange={v => set({ theme: v })} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']] as const} />
@@ -77,27 +68,15 @@ export default function Settings() {
               </View>
               <SwitchRow label="Reduce movement" detail="Screens and readings change without animation" on={prefs.still} onChange={v => set({ still: v })} />
             </Group>
-          </Section>
+          </Section></Enter>
 
-          <Section title="Demonstration" note="The readings come from a model of the car: drive cycle, charging curve, cell voltage. They stand in for the car's live signals. On the real car each of these happens in the car.">
-            <Group>
-              <View style={{ padding: space.s3, gap: space.s3 }}>
-                <Segmented label="State of the car" value={use} onChange={v => { client.demoSetUse(v); setUse(v); }} options={[['driving', 'Driving'], ['charging', 'Charging'], ['plugged', 'Plugged'], ['parked', 'Parked']] as const} />
-                <Segmented label="Gear" value={s.gear} onChange={v => client.demoSetGear(v)} options={[['D', 'Drive'], ['N', 'Neutral'], ['R', 'Reverse']] as const} />
-                <Segmented label="Drive mode" value={s.drive.mode} onChange={v => client.demoSetMode(v)} options={[['dynamic', 'Dynamic'], ['normal', 'Normal'], ['efficiency', 'Efficiency']] as const} />
-                <Segmented label="Charger" value={s.charger.source ?? 'ac'} onChange={v => client.demoSetSource(v)} options={[['ac', 'Home, AC'], ['dc', 'Fast, DC']] as const} />
-                <Segmented label="Connector pin" value={client.demoPinError ? 'error' : 'car'} onChange={v => client.demoSetPinError(v === 'error')} options={[['car', 'As the car reports'], ['error', 'Error']] as const} />
-                <Segmented label="Time while standing" value={speed} onChange={v => { client.speed = v; setSpeed(v); }} options={[[1, 'Real'], [60, '60 times'], [600, '600 times']] as const} />
-              </View>
-            </Group>
-          </Section>
-          <Section title="About" note="Totem Automobili Srl is not sponsored, associated, approved, endorsed nor, in any way, affiliated with Alfa Romeo & Stellantis SPA.">
+          <Enter index={3}><Section title="About" note="Totem Automobili Srl is not sponsored, associated, approved, endorsed nor, in any way, affiliated with Alfa Romeo & Stellantis SPA.">
             <Group>
               <DataRow label="Model" value="GT Electric" />
               <DataRow label="Battery" value={`${s.capacityKwh}`} unit="kWh" />
               <DataRow label="Version" value="1.3" />
             </Group>
-          </Section>
+          </Section></Enter>
         </View>
       </ScrollView>
     </View>
@@ -113,40 +92,6 @@ function CloseButton({ onPress }: { onPress: () => void }) {
       <Pressable onPress={onPress} onPressIn={() => to(0.9)} onPressOut={() => to(1)} accessibilityRole="button" accessibilityLabel="Close settings" hitSlop={6}
         style={({ pressed }) => ({ width: size.hit, height: size.hit, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.fill : c.fill2 })}>
         <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={c.fg} strokeWidth={1.4} strokeLinecap="round" /></Svg>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-/** A car to show: its own photograph, its name in italics; the chosen one carries a ring. */
-function CarCard({ id, on, onPress }: { id: CarId; on: boolean; onPress: () => void }) {
-  const { c, reduceMotion } = usePrefs();
-  const car = CARS[id], sk = skinOf(id);
-  const sel = useRef(new Animated.Value(on ? 1 : 0)).current;
-  const press = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    reduceMotion ? sel.setValue(on ? 1 : 0) : Animated.timing(sel, { toValue: on ? 1 : 0, duration: 360, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
-  }, [on]);
-  const to = (v: number) => (reduceMotion ? null : Animated.spring(press, { toValue: v, useNativeDriver: NATIVE, speed: 40, bounciness: v === 1 ? 8 : 0 }).start());
-  return (
-    <Animated.View style={{ flexGrow: 1, flexBasis: '45%', transform: [{ scale: press }] }}>
-      <Pressable onPress={onPress} onPressIn={() => to(0.97)} onPressOut={() => to(1)}
-        accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${car.name}, ${car.chassis}, ${car.paint}`}>
-        <Animated.View style={{ borderRadius: radius.group, padding: 3, borderWidth: 2, borderColor: sel.interpolate({ inputRange: [0, 1], outputRange: ['rgba(0,0,0,0)', c.fg] }) }}>
-          <View style={{ aspectRatio: 4 / 5, borderRadius: radius.group - 5, overflow: 'hidden', backgroundColor: '#000' }}>
-            <Image source={sk.hero} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-            <Svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} viewBox="0 0 10 10" preserveAspectRatio="none">
-              <Defs><LinearGradient id={`cg-${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.45" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={0.8} /></LinearGradient></Defs>
-              <Rect x={0} y={0} width={10} height={10} fill={`url(#cg-${id})`} />
-            </Svg>
-            <OnPhoto>
-              <View style={{ position: 'absolute', left: space.s3, right: space.s3, bottom: space.s3 }}>
-                <T v="name">{car.name}</T>
-                <T v="foot" tone="fg2">{`${car.chassis}, ${car.paint}`}</T>
-              </View>
-            </OnPhoto>
-          </View>
-        </Animated.View>
       </Pressable>
     </Animated.View>
   );

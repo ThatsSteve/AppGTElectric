@@ -171,8 +171,10 @@ export function Stepper({ value, unit, onStep, canDown, canUp, label }:
   );
 }
 
-export function Segmented<V extends string | number>({ value, options, onChange, label }:
-  { value: V; options: readonly (readonly [V, string])[]; onChange: (v: V) => void; label: string }) {
+/** One choice among a few. `big` is for a control of the car (the heater's level): taller keys, the chosen one in
+   full white, so it is found and pressed without aim. */
+export function Segmented<V extends string | number>({ value, options, onChange, label, big }:
+  { value: V; options: readonly (readonly [V, string])[]; onChange: (v: V) => void; label: string; big?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const [w, setW] = useState(0);
   const i = Math.max(0, options.findIndex(o => o[0] === value));
@@ -182,12 +184,12 @@ export function Segmented<V extends string | number>({ value, options, onChange,
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
       style={{ flexDirection: 'row', backgroundColor: c.fill2, borderRadius: radius.capsule, padding: 3, minWidth: 200, flexGrow: 1 }}>
-      {w > 0 && <Animated.View style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: radius.capsule, backgroundColor: c.fill,
+      {w > 0 && <Animated.View style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: seg, borderRadius: radius.capsule, backgroundColor: big ? c.on : c.fill,
         transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, options.length - 1)], outputRange: [0, seg * Math.max(1, options.length - 1)] }) }] }} />}
       {options.map(([v, l]) => (
         <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => { tick(); onChange(v); }}
-          style={{ flex: 1, minHeight: size.hit, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s2 }}>
-          <T v="sub" tone={v === value ? 'fg' : 'fg2'} style={{ textAlign: 'center' }}>{l}</T>
+          style={{ flex: 1, minHeight: big ? 60 : size.hit, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s2 }}>
+          <T v={big ? 'value' : 'sub'} tone={v === value ? (big ? 'onFg' : 'fg') : 'fg2'} style={{ textAlign: 'center' }}>{l}</T>
         </Pressable>
       ))}
     </View>
@@ -308,5 +310,5 @@ const fix0 = (v: number) => v.toFixed(0);
 
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s2, paddingHorizontal: space.margin, paddingVertical: space.s3, minHeight: size.row },
-  key: { width: size.key, height: size.key, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center' }
+  key: { width: size.button, height: size.button, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center' }
 });

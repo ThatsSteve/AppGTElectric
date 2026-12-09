@@ -1,5 +1,5 @@
-/* A screen: one scrolling area under a fixed top bar. The bar takes its glass background only once
-   content scrolls under it, and shows the screen name small, as iOS does with large titles.
+/* A screen: one scrolling area under a fixed top bar. The bar carries the TOTEM wordmark in the middle and the
+   settings on the right (owner, 9 December 2026), and takes its glass background only once content scrolls under it.
    Nothing on a screen moves at a speed other than the scroll: no parallax, no stretching when pulled. */
 import { BlurView } from 'expo-blur';
 import { router, useIsFocused } from 'expo-router';
@@ -15,9 +15,11 @@ type Props = {
   title: string; lead?: ReactNode; children: ReactNode; scrollRef?: React.RefObject<ScrollView | null>;
   /** A heading of the screen's own in place of the title and its line (the Home screen). */
   head?: ReactNode; barTitle?: string;
+  /** Space under the content: the dashboard of Drive ends right above the tab bar. */
+  tight?: boolean;
 };
 
-export function Screen({ title, lead, children, scrollRef, head, barTitle }: Props) {
+export function Screen({ title, lead, children, scrollRef, head, tight }: Props) {
   const { c, reduceMotion } = usePrefs();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
@@ -35,7 +37,7 @@ export function Screen({ title, lead, children, scrollRef, head, barTitle }: Pro
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Animated.ScrollView ref={scrollRef as any} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}
-        contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + space.s9 }}>
+        contentContainerStyle={{ paddingTop: barH, paddingBottom: insets.bottom + size.tabBar + (tight ? space.s6 : space.s9) }}>
         <Animated.View style={{ width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin, opacity: focus,
           transform: [{ translateY: focus.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
           {head ?? (
@@ -54,9 +56,6 @@ export function Screen({ title, lead, children, scrollRef, head, barTitle }: Pro
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.glass, borderBottomWidth: 1, borderBottomColor: c.sep }} />
         </Animated.View>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0, height: size.topBar, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View pointerEvents="none" style={{ opacity: y.interpolate({ inputRange: [head ? 60 : 30, head ? 90 : 60], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
-            <T v="body">{barTitle ?? title.charAt(0) + title.slice(1).toLowerCase()}</T>
-          </Animated.View>
           <Wordmark />
           <SettingsButton />
         </View>
@@ -67,12 +66,12 @@ export function Screen({ title, lead, children, scrollRef, head, barTitle }: Pro
 
 const WORDMARK = { light: require('../../assets/img/totem-wordmark-black.png'), dark: require('../../assets/img/totem-wordmark-white.png'), ratio: 2812 / 232 };
 
-/** Top left, on every screen: the TOTEM wordmark alone, in the theme's ink. */
+/** In the middle of the bar, on every screen: the TOTEM wordmark alone, in the theme's ink. */
 function Wordmark() {
   const { scheme } = usePrefs();
-  const w = size.wordmarkBar, h = w / WORDMARK.ratio;
+  const w = size.wordmark, h = w / WORDMARK.ratio;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: space.margin, width: w, height: h }} accessible accessibilityRole="header" accessibilityLabel="Totem">
+    <View pointerEvents="none" style={{ width: w, height: h }} accessible accessibilityRole="header" accessibilityLabel="Totem">
       <Animated.Image source={WORDMARK[scheme]} style={{ position: 'absolute', width: w, height: h }} />
     </View>
   );
@@ -94,7 +93,7 @@ function SettingsButton() {
     if (going.current) return; going.current = true; tick();
     if (reduceMotion) { router.push('/settings'); return; }
     Animated.spring(slide, { toValue: 1, useNativeDriver: NATIVE, damping: 11, stiffness: 260 }).start();
-    setTimeout(() => router.push('/settings'), 230);
+    setTimeout(() => router.push('/settings'), 110);
   };
   const run = 8; // how far each slider runs along its line
   const line = (top: number) => <View style={{ position: 'absolute', left: 1, right: 1, top: top - LINE / 2, height: LINE, borderRadius: LINE, backgroundColor: c.fg2 }} />;

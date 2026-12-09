@@ -106,3 +106,13 @@ export function ModalHead({ title }: { title: string }) {
     </View>
   );
 }
+
+/** Content that rises into place when its screen opens, each block a moment after the one before. */
+export function Enter({ index = 0, children, style }: { index?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { reduceMotion } = usePrefs();
+  const a = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (!reduceMotion) Animated.timing(a, { toValue: 1, duration: 380, delay: 40 + index * 55, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: NATIVE }).start();
+  }, []);
+  return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>{children}</Animated.View>;
+}
