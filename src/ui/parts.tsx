@@ -39,7 +39,33 @@ export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value
 }
 
 /** A panel of the car: a soft light from above on the theme's ground, like a spot on the dashboard. */
-export function Stage({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** A tint of the stage for the drive mode (owner, 9 December 2026): a warm red light from below in Dynamic, a cool
+   blue one in Advanced Efficiency, none in Normal. The two lights cross-fade, slowly. */
+function Tint({ color, on }: { color: string; on: boolean }) {
+  const { reduceMotion } = usePrefs();
+  const a = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) { a.setValue(on ? 1 : 0); return; }
+    Animated.timing(a, { toValue: on ? 1 : 0, duration: 900, easing: Easing.bezier(0.65, 0, 0.35, 1), useNativeDriver: NATIVE }).start();
+  }, [on, reduceMotion]);
+  const id = `tint${color.slice(1)}`;
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: a }}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="100%" r="95%">
+            <Stop offset="0" stopColor={color} stopOpacity={0.42} />
+            <Stop offset="0.6" stopColor={color} stopOpacity={0.12} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+export function Stage({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string | null }) {
   const { c, scheme } = usePrefs();
   return (
     <View style={[{ borderRadius: radius.group, overflow: 'hidden', backgroundColor: c.group }, style]}>
@@ -52,6 +78,7 @@ export function Stage({ children, style }: { children: ReactNode; style?: StyleP
         </Defs>
         <Rect x={0} y={0} width="100%" height="100%" fill="url(#spot)" />
       </Svg>
+      {tint !== undefined ? <><Tint color="#e0283c" on={tint === '#e0283c'} /><Tint color="#4c7df0" on={tint === '#4c7df0'} /></> : null}
       {children}
     </View>
   );

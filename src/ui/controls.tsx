@@ -9,7 +9,7 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { DriveMode, Gear } from '../vehicle/types';
 import { useSkin } from './actions';
-import { HOT } from './gauges';
+import { COLD, HOT } from './gauges';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
@@ -54,7 +54,7 @@ const FLAME = 'M12 3c1 3.2 4.6 5 4.6 9.3A4.6 4.6 0 0 1 12 17a4.6 4.6 0 0 1-4.6-4
 /** The start button: a button lit from above inside its ring. Switching on, the marks light up in red one after
    the other, then the ring and the flame turn red and the button glows, breathing slowly; switching off, all goes
    out together. */
-export function StartDial({ on, size: S }: { on: boolean; size: number }) {
+export function StartDial({ on, size: S, onPress }: { on: boolean; size: number; onPress?: () => void }) {
   const { c, reduceMotion } = usePrefs();
   const p = useRef(new Animated.Value(on ? 1 : 0)).current;
   const breath = useRef(new Animated.Value(1)).current;
@@ -74,7 +74,7 @@ export function StartDial({ on, size: S }: { on: boolean; size: number }) {
   const R = S / 2, ring = S * 0.37, btn = S * 0.25, fl = S * 0.3;
   const flame = (color: string) => <Svg width={fl} height={fl} viewBox="5 2 14 16" style={{ position: 'absolute', left: R - fl / 2, top: R - fl / 2 }}><Path d={FLAME} stroke={color} strokeWidth={1.1} fill="none" strokeLinejoin="round" /></Svg>;
   return (
-    <View style={{ alignItems: 'center', width: S + space.s3 }} accessible accessibilityRole="image" accessibilityLabel={`Start button. ${on ? 'Car ready' : 'Car off'}`}>
+    <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: S + space.s3 }} accessible accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Start button. ${on ? 'Car ready' : 'Car off'}`}>
       <View style={{ width: S, height: S }}>
         <Marks S={S} />
         <Marks S={S} lit={p} color={HOT} />
@@ -100,7 +100,7 @@ export function StartDial({ on, size: S }: { on: boolean; size: number }) {
         </Animated.View>
       </View>
       <Caption value={on ? 'Car ready' : 'Car off'} />
-    </View>
+    </Pressable>
   );
 }
 
@@ -108,7 +108,7 @@ const GEARS: Gear[] = ['D', 'N', 'R'];
 export const GEAR_NAME: Record<Gear, string> = { R: 'Reverse', N: 'Neutral', D: 'Drive' };
 
 /** The gear selector: a T-shaped lever in the car's metal, in a recessed slot, at D, N or R. */
-export function GearSlot({ gear, size: S }: { gear: Gear; size: number }) {
+export function GearSlot({ gear, size: S, onPress }: { gear: Gear; size: number; onPress?: () => void }) {
   const { c, reduceMotion } = usePrefs();
   const trim = useSkin().trim;
   const at = (g: Gear) => S * (0.2 + GEARS.indexOf(g) * 0.3);
@@ -116,7 +116,7 @@ export function GearSlot({ gear, size: S }: { gear: Gear; size: number }) {
   useEffect(() => { reduceMotion ? y.setValue(at(gear)) : Animated.timing(y, { toValue: at(gear), duration: 520, easing: MOVE, useNativeDriver: NATIVE }).start(); }, [gear, S]);
   const slotW = S * 0.2, slotX = S * 0.6, bar = S * 0.1, knob = S * 0.2, x0 = S * 0.36, cx = slotX + slotW / 2;
   return (
-    <View style={{ alignItems: 'center', width: S + space.s3 }} accessible accessibilityRole="image" accessibilityLabel={`Gear, ${GEAR_NAME[gear]}`}>
+    <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} style={{ alignItems: 'center', width: S + space.s3 }} accessible accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={`Gear, ${GEAR_NAME[gear]}`}>
       <View style={{ width: S, height: S }}>
         <Svg width={S} height={S} style={{ position: 'absolute', top: 0, left: 0 }}>
           <Defs><LinearGradient id="gsSlot" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#000" stopOpacity={0.75} /><Stop offset="1" stopColor="#fff" stopOpacity={0.1} /></LinearGradient></Defs>
@@ -139,7 +139,7 @@ export function GearSlot({ gear, size: S }: { gear: Gear; size: number }) {
         </Animated.View>
       </View>
       <Caption value={GEAR_NAME[gear]} />
-    </View>
+    </Pressable>
   );
 }
 
@@ -147,8 +147,10 @@ const MODE_AT: Record<DriveMode, number> = { dynamic: -42, normal: 0, efficiency
 const MODE_LETTER: [DriveMode, string][] = [['dynamic', 'D'], ['normal', 'N'], ['efficiency', 'A']];
 
 /** The drive mode selector: a dial lit from above in its marks, the pointer in the car's metal turned to D, N or
-   A. Touched, it opens the drive modes. */
-export function ModeDial({ mode, name, size: S, onPress }: { mode: DriveMode; name: string; size: number; onPress: () => void }) {
+   A, the letter of the mode in use lit red in Dynamic and blue in Advanced Efficiency. Touched, it opens the drive
+   modes; in the demonstration it turns to the next mode, as Start and the gear lever change too, so the motion can
+   be seen. */
+export function ModeDial({ mode, name, size: S, onPress, demo }: { mode: DriveMode; name: string; size: number; onPress: () => void; demo?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const trim = useSkin().trim;
   const a = useRef(new Animated.Value(MODE_AT[mode])).current;
@@ -158,7 +160,7 @@ export function ModeDial({ mode, name, size: S, onPress }: { mode: DriveMode; na
   const R = S / 2, ring = S * 0.33, rl = S * 0.44, p = S * 0.5;
   return (
     <Animated.View style={{ transform: [{ scale: press }] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Drive mode, ${name}`} accessibilityHint="Opens the drive modes"
+      <Pressable accessibilityRole="button" accessibilityLabel={`Drive mode, ${name}`} accessibilityHint={demo ? 'Turns to the next drive mode' : 'Opens the drive modes'}
         onPress={() => { tick(); onPress(); }} onPressIn={() => to(0.96)} onPressOut={() => to(1)} style={{ alignItems: 'center', width: S + space.s3 }}>
         <View style={{ width: S, height: S }}>
           <Marks S={S} skip={d => Math.abs(d) < 64} len={0.06} />
@@ -166,7 +168,7 @@ export function ModeDial({ mode, name, size: S, onPress }: { mode: DriveMode; na
             const r = (MODE_AT[m] * Math.PI) / 180, w = S * 0.22;
             return (
               <View key={m} style={{ position: 'absolute', left: R + Math.sin(r) * rl - w / 2, top: R - Math.cos(r) * rl - w / 2, width: w, height: w, alignItems: 'center', justifyContent: 'center' }}>
-                <T v="value" tone={m === mode ? 'fg' : 'fg3'} style={{ fontSize: S * 0.15, lineHeight: S * 0.2 }}>{l}</T>
+                <T v="value" tone={m === mode ? 'fg' : 'fg3'} style={[{ fontSize: S * 0.15, lineHeight: S * 0.2 }, m === mode && m !== 'normal' ? { color: m === 'dynamic' ? HOT : COLD } : null]}>{l}</T>
               </View>
             );
           })}
@@ -184,9 +186,41 @@ export function ModeDial({ mode, name, size: S, onPress }: { mode: DriveMode; na
             </Svg>
           </Animated.View>
         </View>
-        <Caption value={name} opens />
+        <Caption value={name} opens={!demo} />
       </Pressable>
     </Animated.View>
+  );
+}
+
+/** The battery as a sign, alive: three cells inside the case, lit by the charge (a third each); under a tenth of
+   charge the one left is red. While the car charges, the next cell to fill breathes. */
+function BatteryIcon({ soc, charging }: { soc: number; charging: boolean }) {
+  const { c, reduceMotion } = usePrefs();
+  const lit = soc <= 0 ? 0 : Math.min(3, Math.ceil(soc / 33.34)), low = soc <= 10;
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!charging || reduceMotion || lit >= 3) { pulse.stopAnimation(); pulse.setValue(1); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 0.15, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+      Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })
+    ]));
+    loop.start(); return () => loop.stop();
+  }, [charging, reduceMotion, lit]);
+  const W = 30, H = 15, cw = 6.4, gap = 1.6;
+  return (
+    <View style={{ width: W + 3, height: H }}>
+      <Svg width={W + 3} height={H} style={{ position: 'absolute', top: 0, left: 0 }}>
+        <Rect x={0.75} y={0.75} width={W - 1.5} height={H - 1.5} rx={3.5} stroke={c.fg} strokeWidth={1.3} fill="none" />
+        <Path d={`M${W + 1.4} 5v5`} stroke={c.fg} strokeWidth={1.8} strokeLinecap="round" />
+      </Svg>
+      {[0, 1, 2].map(i => {
+        const on = i < lit, next = charging && i === lit;
+        return (
+          <Animated.View key={i} style={{ position: 'absolute', top: 3.2, left: 3.4 + i * (cw + gap + 1.3), width: cw + 1.3, height: H - 6.4, borderRadius: 1.5,
+            backgroundColor: on ? (low ? HOT : c.fg) : next ? c.fg : 'transparent', opacity: next ? pulse.interpolate({ inputRange: [0, 1], outputRange: [0, 0.6] }) : 1 }} />
+        );
+      })}
+    </View>
   );
 }
 
@@ -208,7 +242,7 @@ export function BatteryBar({ soc, charging, height: H = 18 }: { soc: number; cha
   const lit = Math.round((soc / 100) * BARS), low = soc <= 10, pitch = w / BARS, bw = Math.max(2, pitch * 0.42), litW = lit * pitch;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s3 }} accessible accessibilityRole="progressbar" accessibilityLabel={charging ? 'Battery level, charging' : 'Battery level'} accessibilityValue={{ min: 0, max: 100, now: Math.round(soc) }}>
-      <Svg width={22} height={12} viewBox="0 0 22 12"><Rect x={0.75} y={0.75} width={18} height={10.5} rx={3} stroke={c.fg} strokeWidth={1.3} fill="none" /><Path d="M20.8 4v4" stroke={c.fg} strokeWidth={1.6} strokeLinecap="round" />{charging ? <Path d="M10.6 2.2 7.4 6.4h2.6l-.6 3.4 3.2-4.2H10z" fill={c.fg} /> : null}</Svg>
+      <BatteryIcon soc={soc} charging={charging} />
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flex: 1, height: H, overflow: 'hidden' }}>
         {w > 0 && Array.from({ length: BARS }, (_, i) => {
           const on = i < lit, tenth = i % 10 === 0;

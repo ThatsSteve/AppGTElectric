@@ -2,6 +2,7 @@
    settings on the right (owner, 9 December 2026), and takes its glass background only once content scrolls under it.
    Nothing on a screen moves at a speed other than the scroll: no parallax, no stretching when pulled. */
 import { BlurView } from 'expo-blur';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { router, useIsFocused } from 'expo-router';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -22,7 +23,6 @@ type Props = {
 };
 
 export function Screen({ title, lead, children, scrollRef, head, tight, dock }: Props) {
-  const { width } = useWindowDimensions();
   const { c, reduceMotion } = usePrefs();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
@@ -54,12 +54,15 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock }: 
       </Animated.ScrollView>
 
       {dock ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(10, insets.bottom - 6) + size.tabBar + space.s2, alignItems: 'center' }}>
-          <View style={{ width: Math.min(width - 32, 460), height: size.dock, borderRadius: radius.tabBar, overflow: 'hidden', borderWidth: 1, borderColor: c.glassEdge, justifyContent: 'center', paddingHorizontal: space.s5 }}>
-            <BlurView intensity={60} tint={c.glassTint} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.glass }} />
-            {dock}
-          </View>
+        /* the battery: a band across the whole screen, on the ground of the screen down to the bottom edge, so the
+           tab bar floats on it; what scrolls under it fades out above */
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(10, insets.bottom - 6) + size.tabBar + space.s2 + size.dock }}>
+          <Svg width="100%" height={space.s6} style={{ position: 'absolute', left: 0, right: 0, top: -space.s6 }} pointerEvents="none">
+            <Defs><LinearGradient id="dockFade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.bg} stopOpacity={0} /><Stop offset="1" stopColor={c.bg} stopOpacity={1} /></LinearGradient></Defs>
+            <Rect x={0} y={0} width="100%" height={space.s6} fill="url(#dockFade)" />
+          </Svg>
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }} />
+          <View style={{ height: size.dock, justifyContent: 'center', width: '100%', maxWidth: size.maxContent + 2 * space.margin, alignSelf: 'center', paddingHorizontal: space.margin }}>{dock}</View>
         </View>
       ) : null}
 

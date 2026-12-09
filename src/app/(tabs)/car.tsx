@@ -1,15 +1,16 @@
-/* My car: the owner's page (owner, 9 December 2026). It opens on the car, whole, with the greeting for the hour,
-   "Your Totem" and the name of the car written over the photograph; touched, the photograph opens the photographs
-   of the car's own shoot, full screen. Right under it the state of the car in three lines, each opening its
-   section; then how the car was made, its specification and its care with the atelier. The development panel
-   closes the page. */
+/* My car: the owner's page (owner, 9 December 2026). It opens on the car, whole, with the greeting for the hour
+   and the name of the car, large, centred over the photograph; touched, the photograph opens the photographs of
+   the car's own shoot, full screen. Right under it the state of the car in three lines, each opening its section;
+   then the making of the car (all its photographs and what was chosen for it, on its own page), its specification
+   and its care with the atelier. The development panel closes the page. */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSkin } from '../../ui/actions';
 import { Development } from '../../ui/Development';
-import { climateLine, distN, distU, driveLine, fix, full, greeting } from '../../ui/format';
+import { BUILD } from '../../ui/build';
+import { climateLine, distN, distU, driveLine, fix, full, hello } from '../../ui/format';
 import { Viewer } from '../../ui/Gallery';
 import { NATIVE, tick } from '../../ui/haptics';
 import { Chevron, DataRow, Group, Row, Section, T } from '../../ui/kit';
@@ -30,27 +31,18 @@ export default liveWhileInView(function MyCar() {
 
   return (
     <Screen title="My car" head={<View />}>
-      <Opening width={col + 2 * space.margin} greeting={greeting(s)} name={s.car.name} />
+      <Opening width={col + 2 * space.margin} greeting={hello()} name={s.car.name} />
 
       <Group style={{ marginTop: space.s2 }}>
         <Row label="Drive" detail={driveLine(s)} onPress={go('/')}><Chevron /></Row>
-        <Row label="Charging" detail={charging ? `${fix(ch.kw, 1)} kW, ${ch.source === 'dc' ? 'CCS' : 'single phase'}` : ch.status === 'plugged' ? (full(s) ? 'Full, cable connected' : 'Cable connected') : 'Cable unplugged'} onPress={go('/charging')}><Chevron /></Row>
+        <Row label="Battery" detail={charging ? `${fix(ch.kw, 1)} kW, ${ch.source === 'dc' ? 'CCS' : 'single phase'}` : ch.status === 'plugged' ? (full(s) ? 'Full, cable connected' : 'Cable connected') : 'Cable unplugged'} onPress={go('/charging')}><Chevron /></Row>
         <Row label="Climate" detail={climateLine(s, prefs)} onPress={go('/climate')}><Chevron /></Row>
       </Group>
 
-      <Section title={`The making of ${s.car.name}`}>
-        <Group>
-          {skin.interior ? (
-            <View style={{ width: '100%', aspectRatio: 4 / 3, overflow: 'hidden' }}>
-              <Image source={skin.interior} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-                accessibilityLabel={`The interior of ${s.car.name}: ${skin.interiorText.toLowerCase()}`} />
-            </View>
-          ) : null}
-          <Row label="Paint" detail={s.car.paint} />
-          <Row label="Interior" detail={skin.interiorText} />
-          <Row label="Controls" detail={`${skin.finishText}, satin finish, drawn by Totem`} />
-        </Group>
-      </Section>
+      <Group style={{ marginTop: space.s3 }}>
+        <Row label={`The making of ${s.car.name}`} detail={`${BUILD[s.car.id]?.photos.length ?? 0} photographs, the build and what was made for it`}
+          onPress={() => { tick(); router.push('/build'); }}><Chevron /></Row>
+      </Group>
 
       {/* Source: brand/06-product-lineup-and-heritage.md, quick comparison table (GT Electric). */}
       <Section title="Specification" note="Figures for the GT Electric as built by Totem.">
@@ -79,12 +71,12 @@ export default liveWhileInView(function MyCar() {
   );
 });
 
-const TOP = 108; // the band above the photograph where the heading begins
+const TOP = 112; // the band above the photograph where the heading stands
 
 /** The car, whole, full bleed, from the front three-quarter where the car's shoot has that view. The heading
    stands over the top of the photograph, which rises out of the ground of the screen behind it. Touched, it opens
    the photographs. It settles once on arrival and dissolves into the next car when the car changes. */
-function Opening({ width: P, greeting: hello, name }: { width: number; greeting: string; name: string }) {
+function Opening({ width: P, greeting: hi, name }: { width: number; greeting: string; name: string }) {
   const skin = useSkin();
   const { c, reduceMotion } = usePrefs();
   const { width: W } = useWindowDimensions();
@@ -110,7 +102,9 @@ function Opening({ width: P, greeting: hello, name }: { width: number; greeting:
   const img = (src: any, opacity: any) => (
     <Animated.Image source={src} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, width: P, height: ph, opacity }} />
   );
-  const side = Math.round(P * 0.12), fade = TOP + ph * 0.34, n = skin.gallery.length;
+  const { state: s } = useVehicle();
+  const photos = BUILD[s.car.id]?.photos ?? skin.gallery;
+  const side = Math.round(P * 0.12), fade = TOP + ph * 0.34, n = photos.length;
   return (
     <View style={{ width: P, height: h, marginHorizontal: -space.margin }}>
       <Pressable accessibilityRole="imagebutton" accessibilityLabel={skin.openAlt} accessibilityHint="Opens the photographs of the car" onPress={() => { tick(); setAt(0); }}
@@ -133,10 +127,9 @@ function Opening({ width: P, greeting: hello, name }: { width: number; greeting:
         {wide ? <Rect x={P - side} y={0} width={side} height={h + 2} fill="url(#openR)" /> : null}
       </Svg>
       <Enter style={{ position: 'absolute', top: space.s2, left: space.margin, right: space.margin }}>
-        <View pointerEvents="none">
-          <T v="lead">{hello}</T>
-          <T v="title" accessibilityRole="header" style={{ marginTop: space.s2 }}>Your Totem</T>
-          <T v="name" lines={1} style={{ fontSize: 56, lineHeight: 62, marginTop: -space.s1 }}>{name}</T>
+        <View pointerEvents="none" style={{ alignItems: 'center' }}>
+          <T v="lead" style={{ textAlign: 'center' }}>{hi}</T>
+          <T v="name" lines={1} accessibilityRole="header" style={{ fontSize: 68, lineHeight: 76, marginTop: space.s1, textAlign: 'center' }}>{name}</T>
         </View>
       </Enter>
       {n > 1 ? (
@@ -144,7 +137,7 @@ function Opening({ width: P, greeting: hello, name }: { width: number; greeting:
           <T v="caption" style={{ color: '#fff' }}>{`${n} photographs`}</T>
         </View>
       ) : null}
-      <Viewer photos={skin.gallery} index={at} onClose={() => setAt(null)} />
+      <Viewer photos={photos} index={at} onClose={() => setAt(null)} />
     </View>
   );
 }

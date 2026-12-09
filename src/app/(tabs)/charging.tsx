@@ -1,22 +1,49 @@
-/* Charging, with the battery (owner, 9 December 2026). The state in one sentence; then what the car reports, each
-   reading with the notice that belongs to it right under it: the gear (neutral before charging), the lock of the
-   plug (locked, unlocked, error; Stop on the charger before removing the plug), the single phase charger and the
-   CCS charger, the 400 V stop button, battery temperature and voltage. The battery stays above the tab bar, where
-   it is in Drive. Then the yearly balancing and the stations in Electromaps; the session and the cells open on
-   request. Read only: charging is started and stopped at the car and the charger. */
+/* Battery, with its charging (owner, 9 December 2026: the tab is Battery, so it is plain that charging lives in it;
+   no line under the title; the readings were monotonous). First the charge, drawn: the plug in or out of its
+   socket, the energy running along the cable while it charges, the state in a word and its figure. Then each
+   reading on a tile with its own sign, so the state reads before the word: the gear in its gate and the
+   charger lock, each with its notice on the same tile; the two chargers and the 400 V stop button with a lamp;
+   temperature, voltage and the spread of the cells. The battery stays at the foot, where it is in Drive. Then
+   the session and the cells on request, the yearly balancing, the stations in Electromaps. Read only: charging
+   is started and stopped at the car and the charger. */
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { PowerChart } from '../../ui/Chart';
 import { BatteryBar, Disclosure, GEAR_NAME, Notice } from '../../ui/controls';
 import { deg, dur, fix, pinWord, status } from '../../ui/format';
+import { Bolt, Cells, Gate, Lamp, Lock, PlugArt, StopButton, Thermo } from '../../ui/glyphs';
+import { Enter } from '../../ui/parts';
 import { tick } from '../../ui/haptics';
 import { Chevron, DataRow, Group, Row, Section, T } from '../../ui/kit';
+import type React from 'react';
 import { usePrefs } from '../../ui/prefs';
 import { Screen } from '../../ui/Screen';
 import { radius, space } from '../../ui/theme';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
 const ELECTROMAPS = 'https://www.electromaps.com';
+
+/** One reading on its own tile: the sign at the top, the value, the name under it; a wide tile carries the notice
+   that belongs to the reading. */
+function Tile({ label, value, sign, wide, notice, i }: { label: string; value: string; sign: React.ReactNode; wide?: boolean; notice?: React.ReactNode; i: number }) {
+  const { c } = usePrefs();
+  return (
+    <Enter index={i} style={{ flexGrow: 1, flexBasis: wide ? '100%' : '40%' }}>
+      <View style={{ flex: 1, backgroundColor: c.group, borderRadius: radius.group, paddingTop: space.s4, paddingBottom: notice ? 0 : space.s4 }} accessible={!notice} accessibilityLabel={`${label}, ${value}`}>
+        <View style={wide ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.margin, gap: space.s3 }
+          : { paddingHorizontal: space.margin, gap: space.s3 }}>
+          {wide ? null : <View style={{ height: 30, justifyContent: 'center' }}>{sign}</View>}
+          <View style={{ flexShrink: 1 }}>
+            <T v="value">{value}</T>
+            <T v="sub" style={{ marginTop: 2 }}>{label}</T>
+          </View>
+          {wide ? sign : null}
+        </View>
+        {notice ? <View style={{ marginTop: space.s2 }}>{notice}</View> : null}
+      </View>
+    </Enter>
+  );
+}
 const LETTERS = 'ABCDEFGHIJKL';
 
 export default liveWhileInView(function Charging() {
@@ -30,18 +57,33 @@ export default liveWhileInView(function Charging() {
   const avg = (m: number) => cells.slice(m * per, m * per + per).reduce((a, b) => a + b, 0) / per;
 
   return (
-    <Screen title="Charging" lead={status(s)} dock={<BatteryBar soc={s.soc} charging={charging} />}>
-      <Group>
-        <DataRow label="Gear" value={GEAR_NAME[s.gear]} />
-        <Notice text="Before charging, put the car in neutral." now={!charging && s.gear !== 'N'} />
-        <DataRow label="Charger lock" value={plugged ? pinWord(s) : 'Unlocked'} />
-        <Notice text="Press Stop on the charger before removing the plug. A motor holds the plug in place and releases it once unlocked." now={plugged} />
-        <DataRow label="Single phase charger" value={ch.single ? 'On' : 'Off'} />
-        <DataRow label="CCS charger" value={ch.ccs ? 'On' : 'Off'} />
-        <DataRow label="400 V stop button" value={s.hv ? 'On' : 'Off'} />
-        <DataRow label="Battery temperature" value={deg(s.batteryC, prefs)} />
-        <DataRow label="Battery voltage" value={fix(s.packV)} unit="V" />
-      </Group>
+    <Screen title="Battery" dock={<BatteryBar soc={s.soc} charging={charging} />}>
+      <Enter index={0}>
+        <View style={{ backgroundColor: c.group, borderRadius: radius.group, padding: space.s5, gap: space.s4 }} accessible
+          accessibilityLabel={`${charging ? 'Charging' : plugged ? 'Plugged in' : 'Unplugged'}. ${status(s)}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s4 }}>
+            <View style={{ flexShrink: 1 }}>
+              <T v="section">{charging ? 'Charging' : plugged ? 'Plugged in' : 'Unplugged'}</T>
+              {charging ? <T v="fig" style={{ marginTop: space.s2 }}>{fix(ch.kw, 1)}<T v="unit"> kW</T></T> : null}
+            </View>
+            <PlugArt state={ch.status === 'charging' ? 'charging' : plugged ? 'plugged' : 'unplugged'} />
+          </View>
+          <T v="sub">{status(s)}</T>
+        </View>
+      </Enter>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2, marginTop: space.s2 }}>
+        <Tile i={1} wide label="Gear" value={GEAR_NAME[s.gear]} sign={<Gate gear={s.gear} />}
+          notice={<Notice text="Before charging, put the car in neutral." now={!charging && s.gear !== 'N'} />} />
+        <Tile i={2} wide label="Charger lock" value={plugged ? pinWord(s) : 'Unlocked'} sign={<Lock state={plugged ? s.charger.pin : 'unlocked'} />}
+          notice={<Notice text="Press Stop on the charger before removing the plug. A motor holds the plug in place and releases it once unlocked." now={plugged} />} />
+        <Tile i={3} label="Single phase charger" value={ch.single ? 'On' : 'Off'} sign={<Lamp on={ch.single} />} />
+        <Tile i={3} label="CCS charger" value={ch.ccs ? 'On' : 'Off'} sign={<Lamp on={ch.ccs} />} />
+        <Tile i={4} label="400 V stop button" value={s.hv ? 'On' : 'Off'} sign={<StopButton on={s.hv} />} />
+        <Tile i={4} label="Battery temperature" value={deg(s.batteryC, prefs)} sign={<Thermo celsius={s.batteryC} />} />
+        <Tile i={5} label="Battery voltage" value={`${fix(s.packV)} V`} sign={<Bolt />} />
+        <Tile i={5} label="Cell spread" value={`${fix((Math.max(...cells) - Math.min(...cells)) * 1000)} mV`} sign={<Cells />} />
+      </View>
 
       {charging ? (
         <Disclosure title="This session" style={{ marginTop: space.s3 }}>

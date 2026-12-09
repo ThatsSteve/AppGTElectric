@@ -10,7 +10,7 @@
   const inside = (p, r, pad = 0) => p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad;
   document.querySelectorAll('[data-testid="dial"]').forEach((dial, d) => {
     const box = dial.getBoundingClientRect();
-    if (!dial.checkVisibility() || box.width === 0) return;
+    if (!dial.checkVisibility() || box.width === 0 || box.right <= 0 || box.left >= innerWidth) return; // only the screen in view
     if (box.left < 0 || box.right > innerWidth) out.push(`dial ${d}: wider than the screen`);
     const nums = [...dial.querySelectorAll('[data-testid="dial-num"]')].map(e => ({ t: e.textContent, r: tight(e) }));
     const fig = dial.querySelector('[data-testid="dial-fig"]'), fr = fig && tight(fig);

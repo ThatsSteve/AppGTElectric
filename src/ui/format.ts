@@ -64,9 +64,13 @@ export function climateLine(s: VehicleState, p: Prefs) {
 }
 
 /** The greeting for the hour, with the owner's name. */
-export function greeting(s: VehicleState, now = new Date()) {
+/** The greeting for the hour of the day. */
+export function hello(now = new Date()) {
   const h = now.getHours();
-  return `${h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'}, ${s.car.owner}`;
+  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
+}
+export function greeting(s: VehicleState, now = new Date()) {
+  return `${hello(now)}, ${s.car.owner}`;
 }
 /** What the car is doing for its owner, said warmly and briefly. */
 export function welcome(s: VehicleState) {

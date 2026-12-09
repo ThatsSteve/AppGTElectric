@@ -166,23 +166,25 @@ export function AmpGauge({ s, size }: { s: VehicleState; size: number }) {
   );
 }
 
-/** Climate: to the left, red, the heater (level 1 at half the way, level 2 at the end); to the right, blue, the
-   A/C, with the air it gives printed on the scale, down to 16° at full power. At the foot the air of the A/C, or
-   the level of the heater. */
+/** Climate, one needle (owner, 9 December 2026): the heater and the A/C are one choice, so the needle says which
+   is working. Heating, it turns red and goes left, to level 1 at half the way and level 2 at the end; cooling, it
+   turns blue and goes right as far as the A/C's power, with the air it gives printed on the scale, down to 16°;
+   with both off it stands white at the top. At the foot the air of the A/C, or the level of the heater. */
 export function ClimateGauge({ s, size }: { s: VehicleState; size: number }) {
   const { prefs } = usePrefs();
   const k = s.climate;
-  const heat = (-HALF * k.heat) / 2, cool = k.ac ? (HALF * k.acPowerPct) / 100 : 0;
+  const heating = k.heat > 0, cooling = !heating && k.ac;
+  const heat = heating ? (-HALF * k.heat) / 2 : 0, cool = cooling ? (HALF * k.acPowerPct) / 100 : 0;
   const air = (pct: number) => deg(AC_WARM_C - ((AC_WARM_C - AC_COLD_C) * pct) / 100, prefs);
   const scale: Mark[] = [
     { a: 0, t: 'Off' }, { a: -HALF / 4 }, { a: -HALF / 2, t: '1' }, { a: (-HALF * 3) / 4 }, { a: -HALF, t: '2' },
     ...range(1, 12, 1).map(i => ({ a: (HALF * i) / 12, t: i % 4 === 0 ? air((i / 12) * 100) : undefined }))
   ];
-  const acOn = k.airC !== null;
+  const acOn = cooling && k.airC !== null;
   return (
-    <Dial size={size} scale={scale} zero={0} hi={cool} lo={heat} hiColor={COLD} loColor={HOT} needle={k.ac ? cool : heat} needleColor={k.ac ? COLD : k.heat ? HOT : '#ffffff'} set
-      label={`Climate. ${k.heat ? `Heater level ${k.heat}` : 'Heater off'}, ${k.ac ? `A/C at ${k.acPowerPct} percent` : 'A/C off'}`}>
-      <Figure text={acOn ? deg(k.airC!, prefs) : k.heat ? `${k.heat}` : 'Off'} unit={acOn ? 'A/C air' : k.heat ? 'Heat' : 'Climate'} size={size} />
+    <Dial size={size} scale={scale} zero={0} hi={cool} lo={heat} hiColor={COLD} loColor={HOT} needle={heating ? heat : cool} needleColor={heating ? HOT : cooling ? COLD : '#ffffff'} set
+      label={`Climate. ${heating ? `Heater level ${k.heat}` : cooling ? `A/C at ${k.acPowerPct} percent` : 'Off'}`}>
+      <Figure text={acOn ? deg(k.airC!, prefs) : heating ? `${k.heat}` : 'Off'} unit={acOn ? 'A/C air' : heating ? 'Heat' : 'Climate'} size={size} />
     </Dial>
   );
 }

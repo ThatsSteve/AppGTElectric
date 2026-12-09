@@ -135,13 +135,13 @@ export function DataRow({ label, value, unit, extra }: { label: string; value: s
 }
 
 /* ---------- buttons ---------- */
-export function Button({ label, onPress, primary, disabled, style }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Button({ label, onPress, primary, disabled, style, slim }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; slim?: boolean }) {
   const { c, reduceMotion } = usePrefs();
   const p = usePress(reduceMotion);
   return (
     <Animated.View style={[{ transform: [{ scale: p.s }], flexGrow: 1, flexBasis: 140 }, style]}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onPressIn={p.onPressIn} onPressOut={p.onPressOut}
-        style={{ minHeight: size.button, borderRadius: radius.capsule, paddingHorizontal: space.s5, paddingVertical: space.s3, alignItems: 'center', justifyContent: 'center',
+        style={{ minHeight: slim ? size.hit : size.button, borderRadius: radius.capsule, paddingHorizontal: space.s5, paddingVertical: slim ? space.s2 : space.s3, alignItems: 'center', justifyContent: 'center',
           backgroundColor: primary ? c.on : c.fill2, opacity: disabled ? 0.45 : 1 }}>
         <T v="button" tone={primary ? 'onFg' : 'fg'} style={{ textAlign: 'center' }}>{label}</T>
       </Pressable>
@@ -188,7 +188,7 @@ export function Segmented<V extends string | number>({ value, options, onChange,
         transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, options.length - 1)], outputRange: [0, seg * Math.max(1, options.length - 1)] }) }] }} />}
       {options.map(([v, l]) => (
         <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => { tick(); onChange(v); }}
-          style={{ flex: 1, minHeight: big ? 60 : size.hit, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s2 }}>
+          style={{ flex: 1, minHeight: big ? 52 : size.hit, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s2 }}>
           <T v={big ? 'value' : 'sub'} tone={v === value ? (big ? 'onFg' : 'fg') : 'fg2'} style={{ textAlign: 'center' }}>{l}</T>
         </Pressable>
       ))}

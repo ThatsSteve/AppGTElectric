@@ -3,29 +3,34 @@ import { BlurView } from 'expo-blur';
 import { ReactElement, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
 import { radius, size } from './theme';
 
 /* The app's own marks, one hand: a 24 grid, a 1.3 line, round ends.
-   Drive is the Totem steering wheel, three spokes each cut by a slot; Charging is the plug; Climate is air moving;
-   My car is the face of the GT, its four round lamps. */
+   Drive is the Totem steering wheel, three spokes each cut by a slot. Battery is the battery with the bolt: what
+   is inside is the battery and its charging. Climate is the fan, the mark car makers' apps use for the climate
+   (Tesla, BMW, Porsche): it reads as air for the A/C and the heater alike. My car is the face of the GT, wide on
+   its wheels, its four round lamps. */
+const BLADE = 'M12 10C11 7.6 11.2 3.3 14 2.8c2.7-.4 3.6 2.9 1.9 5-1 1.2-2.3 1.9-3.9 2.2z';
 const ICON: Record<string, (c: string) => ReactElement> = {
   index: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round">
     <Circle cx={12} cy={12} r={8.7} /><Circle cx={12} cy={12} r={2.5} />
     <Path d="M3.6 10.8h6.2M3.6 13.2h6.2M14.2 10.8h6.2M14.2 13.2h6.2M10.8 14.2v6.3M13.2 14.2v6.3" /></Svg>),
   charging: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
-    <Path d="M9 3.2v4M15 3.2v4M6.4 7.2h11.2v3.4a5.6 5.6 0 0 1-11.2 0zM12 16.2v4.6" /></Svg>),
-  climate: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round">
-    <Path d="M3.5 8c2-1.7 4.2-1.7 6.2 0s4.2 1.7 6.2 0 3.2-1.5 4.6-.9M3.5 12.4c2-1.7 4.2-1.7 6.2 0s4.2 1.7 6.2 0 3.2-1.5 4.6-.9M3.5 16.8c2-1.7 4.2-1.7 6.2 0s4.2 1.7 6.2 0 3.2-1.5 4.6-.9" /></Svg>),
+    <Rect x={2.6} y={7.2} width={16.6} height={9.6} rx={2.2} /><Path d="M21.4 10.6v2.8" />
+    <Path d="M11.9 8.9 9.2 12.3h2.9l-.9 2.8 2.8-3.5h-2.9z" fill={c} /></Svg>),
+  climate: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
+    <Path d={BLADE} /><Path d={BLADE} transform="rotate(120 12 12)" /><Path d={BLADE} transform="rotate(240 12 12)" />
+    <Circle cx={12} cy={12} r={2} /></Svg>),
   car: c => (<Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
-    <Path d="M3.4 16.6v-3.2c0-1 .6-1.8 1.6-2.1l1.1-2.9c.3-.9 1.1-1.4 2-1.4h7.8c.9 0 1.7.5 2 1.4l1.1 2.9c1 .3 1.6 1.1 1.6 2.1v3.2z" />
-    <Circle cx={6.3} cy={13.9} r={1.25} /><Circle cx={9.3} cy={13.9} r={0.95} /><Circle cx={14.7} cy={13.9} r={0.95} /><Circle cx={17.7} cy={13.9} r={1.25} />
-    <Path d="M5.2 16.6v1.7M18.8 16.6v1.7" /></Svg>)
+    <Path d="M1.8 16.6v-3.3c0-1 .6-1.8 1.5-2.1l1.5-3.4c.4-.9 1.2-1.4 2.1-1.4h10.2c.9 0 1.7.5 2.1 1.4l1.5 3.4c.9.3 1.5 1.1 1.5 2.1v3.3z" />
+    <Circle cx={4.9} cy={13.6} r={1.2} /><Circle cx={7.8} cy={13.6} r={0.9} /><Circle cx={16.2} cy={13.6} r={0.9} /><Circle cx={19.1} cy={13.6} r={1.2} />
+    <Path d="M10.6 14.2h2.8M2.9 16.6v2.4h2.8v-2.4M18.3 16.6v2.4h2.8v-2.4" /></Svg>)
 };
-const LABEL: Record<string, string> = { index: 'Drive', charging: 'Charging', climate: 'Climate', car: 'My car' };
+const LABEL: Record<string, string> = { index: 'Drive', charging: 'Battery', climate: 'Climate', car: 'My car' };
 
 export function TabBar({ state, navigateToTab }: { state: any; navigateToTab: (key: string) => void }) {
   const { c, reduceMotion } = usePrefs();
