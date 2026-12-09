@@ -9,10 +9,13 @@ export type Prefs = {
   units: 'km' | 'mi';
   deg: 'C' | 'F';
   still: boolean; // reduce movement, in addition to the system setting
+  /** Which of the two graphics the app wears (round 17): 'modern', the default, or 'dashboard' (src/ui/dash.tsx).
+     Appearance only. Chosen in My car, Development, while the owner compares the two. */
+  look: 'modern' | 'dashboard';
   /** Which messages the phone shows, from the changes the car reports. */
   notify: { charged: boolean; interrupted: boolean };
 };
-const DEFAULT: Prefs = { theme: 'auto', text: 'm', units: 'km', deg: 'C', still: false, notify: { charged: true, interrupted: true } };
+const DEFAULT: Prefs = { theme: 'auto', text: 'm', units: 'km', deg: 'C', still: false, look: 'modern', notify: { charged: true, interrupted: true } };
 const KEY = 'totem-prefs-1';
 
 type Ctx = {

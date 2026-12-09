@@ -17,6 +17,7 @@ import { NATIVE, tick } from '../../ui/haptics';
 import { Button } from '../../ui/kit';
 import { DriveLight, Enter } from '../../ui/parts';
 import { usePrefs } from '../../ui/prefs';
+import { BINNACLE, Engraving, Screws, useLook } from '../../ui/dash';
 import { Screen } from '../../ui/Screen';
 import { size, space } from '../../ui/theme';
 import { POWER_MAX_A, REGEN_MAX_A } from '../../vehicle/types';
@@ -27,6 +28,10 @@ export default liveWhileInView(function Drive() {
   const demo = 'demoSetGear' in client; // the simulated car: the controls answer the touch (test only)
   const sim = client as any;
   const { reduceMotion } = usePrefs();
+  const look = useLook();
+  /* Dashboard graphic: the binnacles stand 8 px out of the dials, and the controls sit on a plate with its screws
+     and the car's number engraved; that room is taken from the dials, so the screen still needs no scrolling. */
+  const plateTop = look.dash ? 22 : 0, plateFoot = look.dash ? space.s2 : 0;
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
@@ -37,7 +42,7 @@ export default liveWhileInView(function Drive() {
   const short = room < 470;
   const gap = short ? space.s2 : space.s4;
   const K = Math.round(Math.min(124, (col - 2 * space.s3) * (short ? 0.23 : 0.3))); // three controls across, as large as the column allows
-  const fixed = gap + space.s5 + gap + K + 36;
+  const fixed = gap + space.s5 + gap + K + 36 + (look.dash ? BINNACLE + plateTop + plateFoot + 2 * 2 : 0);
   let D = Math.round(Math.min(col, 400));
   while (D > 150 && 2 * dialH(D) + fixed > room) D -= 2;
   /* what is left over on a tall phone opens the dashboard up evenly, so it reaches the keys */
@@ -51,17 +56,21 @@ export default liveWhileInView(function Drive() {
 
   return (
     <Screen title="Drive" head={<View />} tight backdrop={<DriveLight on={s.on} mode={s.drive.mode} level={-s.packA >= 0 ? -s.packA / POWER_MAX_A : -s.packA / REGEN_MAX_A} />} dock={<BatteryBar soc={s.soc} charging={s.charger.status === 'charging'} />}>
-      <View style={{ paddingTop: air }}>
+      <View style={{ paddingTop: air + (look.dash ? BINNACLE : 0) }}>
         <Animated.View style={{ opacity: wake.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }}>
           <Enter index={0}><SpeedGauge s={s} size={D} wake={s.on} /></Enter>
           <View style={{ height: space.s5 + air }} />
           <Enter index={1}><AmpGauge s={s} size={D} wake={s.on} /></Enter>
         </Animated.View>
-        <Enter index={2} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: gap + air, marginBottom: gap + air }}>
+        <Enter index={2} style={[{ marginTop: gap + air, marginBottom: gap + air }, look.dash ? { borderRadius: 18, paddingTop: plateTop, paddingBottom: plateFoot, paddingHorizontal: 3, ...look.plate(2) } : null]}>
+          {look.dash ? <View style={{ position: 'absolute', top: 5, left: 0, right: 0 }}><Engraving chassis={s.car.chassis} /></View> : null}
+          <Screws inset={6} size={9} />
+          <View style={{ flexDirection: 'row', justifyContent: look.dash ? 'space-around' : 'space-between' }}>
           <StartDial on={s.on} size={K} onPress={demo ? () => sim.demoSetUse(s.on ? 'parked' : 'driving') : undefined} />
           <GearSlot gear={s.gear} size={K} onPress={demo && s.on ? () => sim.demoSetGear(({ D: 'N', N: 'R', R: 'D' } as const)[s.gear]) : undefined} />
           <ModeDial mode={s.drive.mode} name={s.drive.mode === 'efficiency' ? 'Efficiency' : modeName(s)} size={K} demo={demo}
             onPress={() => demo ? sim.demoSetMode(({ dynamic: 'normal', normal: 'efficiency', efficiency: 'dynamic' } as const)[s.drive.mode]) : router.push('/modes')} />
+          </View>
         </Enter>
       </View>
 

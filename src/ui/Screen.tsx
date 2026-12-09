@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
+import { Carbon } from './dash';
 import { size, space } from './theme';
 
 type Props = {
@@ -44,6 +45,7 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, do
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Carbon />
       {backdrop}
       <Animated.ScrollView ref={scrollRef as any} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}

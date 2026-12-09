@@ -15,6 +15,7 @@ import { tick } from '../ui/haptics';
 import { Stepper, T } from '../ui/kit';
 import { Enter, ModalHead } from '../ui/parts';
 import { usePrefs } from '../ui/prefs';
+import { Carbon, useLook } from '../ui/dash';
 import { font, radius, size, space } from '../ui/theme';
 import { DriveMode, MODE_NAME, POWER_CAP_A, POWER_MIN_A, REGEN_MAX_A } from '../vehicle/types';
 import { useVehicle } from '../vehicle/VehicleProvider';
@@ -33,11 +34,13 @@ export default function Modes() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const sim: any = 'demoSetMode' in client ? client : null; // the simulated car: the selector answers the touch (test only)
+  const look = useLook();
   const [open, setOpen] = useState<DriveMode>(s.drive.mode);
   useEffect(() => setOpen(s.drive.mode), [s.drive.mode]); // the page follows the selector
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Carbon />
       <ModalHead title="Drive modes" />
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space.margin, paddingBottom: insets.bottom + space.s7 }}>
         <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', gap: space.s3 }}>
@@ -49,7 +52,7 @@ export default function Modes() {
             const on = open === m, inUse = s.drive.mode === m, l = s.drive.limits[m];
             const ink = m === 'dynamic' ? HOT : m === 'efficiency' ? COLD : c.fg;
             return (
-              <Enter key={m} index={i} style={{ borderRadius: radius.group, backgroundColor: c.group, borderWidth: 1.5, borderColor: inUse ? c.fg : 'transparent', overflow: 'hidden' }}>
+              <Enter key={m} index={i} style={[{ borderRadius: radius.group, backgroundColor: c.group, borderWidth: 1.5, borderColor: inUse ? c.fg : 'transparent', overflow: 'hidden' }, inUse ? (look.dash ? { backgroundColor: look.face } : null) : look.plate()]}>
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityLabel={`${MODE_NAME[m]}${inUse ? ', in use' : ''}, power ${l.powerA} amperes, regen brake ${l.regenA} amperes`}
                   onPress={() => { tick(); setOpen(m); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s4, padding: space.margin, minHeight: 76, backgroundColor: pressed ? c.groupHi : 'transparent' })}>
                   <T v="value" style={{ fontFamily: font.din, fontSize: 44, lineHeight: 46, width: 34, textAlign: 'center', color: ink }}>{LETTER[m]}</T>

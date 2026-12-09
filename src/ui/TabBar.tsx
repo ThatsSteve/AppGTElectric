@@ -7,6 +7,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
+import { ON_METAL, useLook } from './dash';
 import { radius, size } from './theme';
 
 /* The app's own marks, one hand: a 24 grid, a 1.3 line, round ends.
@@ -34,6 +35,7 @@ const LABEL: Record<string, string> = { index: 'Drive', charging: 'Battery', cli
 
 export function TabBar({ state, navigateToTab }: { state: any; navigateToTab: (key: string) => void }) {
   const { c, reduceMotion } = usePrefs();
+  const look = useLook(); // Dashboard graphic: the bar is a plate, the tab in view its metal key
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const W = Math.min(width - 32, 460), n = state.routes.length, cell = (W - 8) / n;
@@ -48,10 +50,10 @@ export function TabBar({ state, navigateToTab }: { state: any; navigateToTab: (k
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(10, insets.bottom - 6), alignItems: 'center' }}>
-      <View accessibilityRole="tablist" style={{ width: W, height: size.tabBar, borderRadius: radius.tabBar, overflow: 'hidden', borderWidth: 1, borderColor: c.glassEdge }}>
-        <BlurView intensity={60} tint={c.glassTint} style={{ position: 'absolute', inset: 0 } as any} />
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.glass }} />
-        <Animated.View style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: cell, borderRadius: radius.lens, backgroundColor: c.fill,
+      <View accessibilityRole="tablist" style={{ width: W, height: size.tabBar, borderRadius: radius.tabBar, overflow: 'hidden', borderWidth: 1, ...(look.dash ? look.plate(1.5) : { borderColor: c.glassEdge }) }}>
+        {look.dash ? null : <BlurView intensity={60} tint={c.glassTint} style={{ position: 'absolute', inset: 0 } as any} />}
+        {look.dash ? null : <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.glass }} />}
+        <Animated.View style={{ position: 'absolute', top: 3, bottom: 3, left: 3, width: cell, borderRadius: radius.lens, backgroundColor: c.fill, ...look.metal(),
           transform: [{ translateX: x.interpolate({ inputRange: [0, n - 1], outputRange: [0, cell * (n - 1)] }) }, { scaleX: sx }] }} />
         <View style={{ flex: 1, flexDirection: 'row', paddingHorizontal: 3 }}>
           {state.routes.map((r: any, i: number) => {
@@ -60,8 +62,8 @@ export function TabBar({ state, navigateToTab }: { state: any; navigateToTab: (k
               <Pressable key={r.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={LABEL[r.name]}
                 onPress={() => { if (!on) { tick(); navigateToTab(r.key); } }}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                {ICON[r.name]?.(on ? c.fg : c.fg2)}
-                <T v="tab" tone={on ? 'fg' : 'fg2'}>{LABEL[r.name]}</T>
+                {ICON[r.name]?.(on ? (look.dash ? ON_METAL : c.fg) : c.fg2)}
+                <T v="tab" tone={on ? 'fg' : 'fg2'} style={look.dash && on ? { color: ON_METAL } : undefined}>{LABEL[r.name]}</T>
               </Pressable>
             );
           })}

@@ -20,6 +20,7 @@ import { AC_COLD_C, AC_WARM_C, POWER_MAX_A, REGEN_MAX_A, VehicleState } from '..
 import { deg, deg1, speedN, speedU } from './format';
 import { Odo, T } from './kit';
 import { usePrefs } from './prefs';
+import { Binnacle } from './dash';
 import { font } from './theme';
 
 const APath = Reanimated.createAnimatedComponent(Path);
@@ -128,6 +129,7 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
   const cuts = red ? [red[0], ...scale.map(m => m.a).filter(a => a > red[0] + 0.5 && a < red[1] - 0.5).sort((x, y) => x - y), red[1]] : [];
   return (
     <View testID="dial" style={{ width: D, height: H, alignSelf: 'center' }} accessible accessibilityRole="image" accessibilityLabel={label}>
+      <Binnacle width={D} height={H} />
       <Svg width={D} height={R + 2} style={{ position: 'absolute', top: 0, left: 0 }}>
         <Defs><ClipPath id={`r${id}`}><Path d={lines.map(r => ring(R, r, thick)).join('')} /></ClipPath></Defs>
         {/* the disc: fine lines, each lit in colour up to the reading */}

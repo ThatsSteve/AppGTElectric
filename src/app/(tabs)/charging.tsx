@@ -21,6 +21,7 @@ import { tick } from '../../ui/haptics';
 import { Chevron, DataRow, Group, Row, Section, T } from '../../ui/kit';
 import type React from 'react';
 import { usePrefs } from '../../ui/prefs';
+import { Screws, useLook } from '../../ui/dash';
 import { Screen } from '../../ui/Screen';
 import { font, radius, space } from '../../ui/theme';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
@@ -31,10 +32,11 @@ const ELECTROMAPS = 'https://www.electromaps.com';
    that belongs to the reading. */
 function Tile({ label, value, sign, wide, notice, i, onPress, din }: { label: string; value: string; sign: React.ReactNode; wide?: boolean; notice?: React.ReactNode; i: number; onPress?: () => void; din?: boolean }) {
   const { c } = usePrefs();
+  const look = useLook();
   return (
     <Enter index={i} style={{ flexGrow: 1, flexBasis: wide ? '100%' : '40%' }}>
       <Pressable disabled={!onPress} onPress={() => { tick(); onPress?.(); }} accessibilityRole={onPress ? 'button' : undefined} accessibilityHint={onPress ? 'Test: shows another state' : undefined}
-        style={({ pressed }) => ({ flex: 1, minHeight: 132, backgroundColor: pressed ? c.groupHi : c.group, borderRadius: radius.group, paddingTop: space.s4, paddingBottom: notice ? 0 : space.s4 })} accessible={!notice} accessibilityLabel={`${label}, ${value}`}>
+        style={({ pressed }) => ({ flex: 1, minHeight: 132, backgroundColor: pressed ? c.groupHi : c.group, borderRadius: radius.group, paddingTop: space.s4, paddingBottom: notice ? 0 : space.s4, ...look.plate(), ...(look.dash && pressed ? { backgroundColor: c.groupHi } : null) })} accessible={!notice} accessibilityLabel={`${label}, ${value}`}>
         <View style={wide ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.margin, gap: space.s3 }
           : { paddingHorizontal: space.margin, gap: space.s3 }}>
           {wide ? null : <View style={{ height: 30, justifyContent: 'center' }}>{sign}</View>}
@@ -55,6 +57,7 @@ export default liveWhileInView(function Charging() {
   const { state: s, client } = useVehicle();
   const sim: any = 'demoSetUse' in client ? client : null; // the simulated car: its readings answer the touch (test only)
   const { c, prefs } = usePrefs();
+  const look = useLook();
   const [mod, setMod] = useState(0);
   const ch = s.charger, charging = ch.status === 'charging', plugged = ch.status !== 'unplugged';
   const cells = s.cellsV, per = s.cellsPerModule, n = cells.length / per;
@@ -89,7 +92,8 @@ export default liveWhileInView(function Charging() {
       <Enter index={0}>
         <Pressable disabled={!sim} onPress={() => { tick(); cyclePlug(); }} accessibilityRole={sim ? 'button' : undefined}
           accessibilityLabel={`Charger lock, ${lockWord}. ${advice[0]}`} accessibilityHint={sim ? 'Test: shows the next state' : undefined}
-          style={{ backgroundColor: c.group, borderRadius: radius.group, paddingTop: space.s5, paddingHorizontal: space.s2, borderWidth: 1.5, borderColor: lock === 'error' ? HOT : 'transparent' }}>
+          style={[{ backgroundColor: c.group, borderRadius: radius.group, paddingTop: space.s5, paddingHorizontal: space.s2, borderWidth: 1.5, borderColor: lock === 'error' ? HOT : 'transparent' }, lock === 'error' ? (look.dash ? { backgroundColor: look.face } : null) : look.plate()]}>
+          <Screws />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s5, paddingHorizontal: space.s3 }}>
             <ChargeLock state={lock} charging={charging} size={96} />
             <View style={{ flex: 1 }}>

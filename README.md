@@ -20,34 +20,44 @@ To check a build the way Pages serves it, before pushing: export with `EXPO_BASE
 
 Inside Totem's working repository this folder is `app/totem-app`; `python -I tools/publish.py "message"` mirrors it into a clone of `ThatsSteve/AppGTElectric` (Desktop/AppGTElectric), commits and pushes.
 
+## Read first
+- **`CONTROLS.md`**: what every control shows and does, which touches are commands to the car (four methods), which are readings, which are test only; the two graphics and which is in use.
+- `../METODO.md` (Italian): the aim of the app, the reason and the measured criterion of each choice, the assumptions still to confirm.
+- `../DIARIO.md` (Italian): what changed at each round and why.
+
 ## Structure
 | Path | What it is |
 |---|---|
-| `src/vehicle/VehicleProvider.tsx` | One store of readings outside React; `liveWhileInView(Screen)` makes only the screen in view re-render, so animations stay fluid on the phone |
-| `src/app/` | Routes. `(tabs)/index` (Overview), `drive` (dial, gear and mode selectors, isolation), `charging` (charger, connector pin, Electromaps), `battery` (charge, pack voltage, cells), `climate`, then `car` (Your car: photographs, the making of, specification, care); `settings` opens as a modal |
-| `src/vehicle/types.ts` | **The contract with the car**, read only: `VehicleState` with the signals the gateway gives (gear, speed, drive mode with power and regeneration, state of charge, pack voltage and current, cell voltages, charger status, connector lock, AC or DC, charging power, minutes to full, heater, A/C, set temperature, A/C power) and the values derived from them. `VehicleClient` has only `getState` and `subscribe` |
-| `src/vehicle/simulated.ts` | A model of the car implementing the contract (a 94-second drive in real time with road load and the limits of each drive mode, cell voltage curve, charger efficiency, fast-charge taper). Replace with a gateway client implementing `VehicleClient` |
-| `src/vehicle/VehicleProvider.tsx` | Where the client is created: the one line to change. `ACCESS`: an owner sees only the car of their chassis number; this build is Totem's test access to every car |
-| `src/ui/theme.ts` | Tokens: space, radii, type scale, the five Fraunces cuts, light and dark palettes, motion |
-| `src/ui/kit.tsx` | Text voices, grouped rows, buttons, segmented control, the toggle switch (17 frames), the level bar, the share bar for percentages |
-| `src/ui/Knob.tsx` | The climate knob: a sheet of 25 frames rendered in 3D, one per half degree; read only unless given `onChange` |
-| `src/ui/drive.tsx` | P R N D with the engaged gear marked, the current meter (zero where electric cars put it: regeneration left, power right, ticks at the limits of the mode), the chart of the last 30 seconds |
-| `src/ui/Gallery.tsx` | The photographs of the car's shoot in two or three columns, opening full screen with Previous and Next |
-| `src/ui/skin.ts` | The skin of each car: opening photograph (front three-quarter), gallery with descriptions, interior photograph, metal of the controls |
-| `src/ui/TabBar.tsx`, `Screen.tsx` | Floating tab bar; screen with fixed top bar and one scroll view |
-| `assets/fonts/` | Static cuts of Fraunces (SIL Open Font License): Text (opsz 16), Small (opsz 11), Display (opsz 144), Figure (weight 300, opsz 144), Italic (opsz 36, SOFT 50) |
-| `assets/img/` | Photographs of the cars, the cars seen from above, the controls as sheets of 3D frames in two finishes, carbon twill tiles, the GT Electric script, the TOTEM wordmark |
-| `tools/` | `blender_controls.py` models and renders the knob and the toggle in Blender (Cycles) from the geometry of Totem's CAD parts; `build_sprites.py` makes the frame sheets; `build_top_carbon.py` turns the top views and draws the carbon twill; `build_photos.py` and `build_gallery.py` make the photographs from Totem's archive; `serve_pages.mjs` and `publish.py` are for publishing (above). `render_controls.py` is the earlier flat version, superseded |
+| `src/vehicle/types.ts` | **The contract with the car**: `VehicleState` (the signals the gateway gives) and `VehicleClient` (subscribe, and the four commands: `setHeat`, `setAc`, `setAcPower`, `setLimits`) |
+| `src/vehicle/simulated.ts` | A model of the car implementing the contract, for the demonstration. Its `demo…` methods are test only and are not part of the contract |
+| `src/vehicle/VehicleProvider.tsx` | Where the client is created: the one line to change to link the real car. One store of readings outside React; `liveWhileInView(Screen)` re-renders only the screen in view. `ACCESS`: an owner sees only the car of their chassis number; this build is Totem's test access to every car |
+| `src/app/(tabs)/` | The four tabs: `index` (Drive: two dials, Start, gear, drive mode, battery), `charging` (Battery: charger lock, chargers, temperatures, cells), `climate` (dial, heater, A/C), `car` (My car: the car, its state, specification, The making of, Development) |
+| `src/app/` | Pages opened over the tabs: `modes` (Drive modes), `readings` (Live readings), `build` (The making of), `settings` |
+| `src/ui/gauges.tsx` | The half-circle dials: fine lines from the figure outward, scale outside (`Dial`, `SpeedGauge`, `AmpGauge`, `ClimateGauge`) |
+| `src/ui/controls.tsx` | The drawn controls: Start, gear selector, drive mode selector, A/C knob, battery bar |
+| `src/ui/glyphs.tsx` | Drawn signs: charger lock, charging socket, lamps, thermometer, cells |
+| `src/ui/parts.tsx` | The light behind Drive, the head of the pages, the confirmation sheet, the entry movement |
+| `src/ui/kit.tsx` | Text voices, groups and rows, buttons, segmented control, stepper, the rolling counter |
+| `src/ui/dash.tsx` | **The second graphic, "Dashboard"** (appearance only, off by default): see `CONTROLS.md`, "The two graphics" |
+| `src/ui/prefs.tsx` | Preferences kept on the phone, including `look` (which graphic) |
+| `src/ui/theme.ts` | Tokens: space, radii, type scale, the font cuts, light and dark palettes. Mirrors `../kit/tokens.json` |
+| `src/ui/skin.ts`, `build.ts` | Per car: photographs, the metal of the controls (`trim`), the build sheet |
+| `src/ui/Development.tsx` | The test panel at the foot of My car (leaves with the simulated client) |
+| `src/ui/TabBar.tsx`, `Screen.tsx` | Floating tab bar; screen with fixed top bar, one scroll view and the battery band |
+| `assets/fonts/` | Static cuts of Fraunces (SIL OFL): Text, Small, Display, Title (weight 600), Figure, Italic; D-DIN (SIL OFL) for the instruments |
+| `assets/img/` | Photographs of the cars; `cad/` holds renders of the real parts, kept as reference for the drawn controls and not shown in the app |
+| `tools/` | `overlap.js`: the test of the dials (run in the page on six phone formats); `publish.py`: mirrors this folder to the public repository; the others built the pictures |
+| `_archivio/` | The sources before each round (`src-v15`, `src-v16`, `src-v17`). Nothing is deleted in this repository: superseded files go here |
 
 ## Rules for the build
-- Only Fraunces. Monochrome frame in a light and a dark theme; colour comes from the photographs of the car and its controls.
-- The climate knob and the switches are **the real controls of the GT Electric seen straight on**, modelled in 3D in the metal of the owner's car: the knob stands at the set temperature on the car's own cold and warm scale; the toggle's lever points up for On and down for Off. Keep them as frame sheets; do not redraw them.
-- Animation: React Native `Animated` throughout, `react-native-reanimated` for layout fades. Every animation answers a gesture or shows a true state.
-- Overview opens with the car's name, a line of welcome and the GT Electric script, then the car's photograph as part of the ground; text never covers the car, and nothing moves with the scroll except the scroll itself.
-- A state is always written in words as well ("On", "Charging on alternating current", "Gear D, drive", "regenerating").
-- Keep `allowFontScaling` on: text follows the size set on the phone, with limits per voice so figures do not break the layout.
-- Nothing that looks like a control acts on the car: the knob and the toggles show the position of the switches in the car and are announced as pictures with their state.
-- No control under 44 by 44 points. Haptics on every step (`expo-haptics`). Reduce Motion stops every animation.
-- What the app shows comes from the list of signals in `../METODO.md`; a value worked out from them is marked "derived" in the contract. A new signal enters the contract only once Revive confirms the car gives it.
-- Photographs of the owner's own car may show the Alfa Romeo badges it was delivered with (internal app only, decision of 7 December 2026). Photographs are never cropped through the bodywork.
+- Fraunces for text; D-DIN only for the instruments (figures, the letters of the selectors, the two keys of Drive, the heater's segments). Monochrome frame in a light and a dark theme; red and blue only in the instruments, with a meaning (power and heat, regeneration and cold).
+- Every control and sign is **drawn by the app** on the outline of the real part, with one light and the metal of the car on show. No rendered part, no logo, no shadow.
+- The app commands only the climate and the limits of the drive modes. Start, gear, drive mode and the charger are shown, never commanded; in the demonstration they answer the touch through `demo…` methods (test only).
+- A state is always written in words as well as drawn ("Locked", "Car ready", "Charging at 6.6 kW").
+- Animation: React Native `Animated` on the native thread, `react-native-reanimated` for the glide of the dials. Every animation answers a gesture or shows a true state. Reduce Motion stops all of it.
+- Nothing jumps: panels keep fixed heights whatever their state; figures roll in fixed slots.
+- No control under 44 by 44 points. Haptics on every step (`expo-haptics`). Keep `allowFontScaling` on.
+- The dials are checked with `tools/overlap.js` on 360 × 640, 375 × 667, 360 × 800, 390 × 844, 412 × 915 and 430 × 932: no numeral touches another, a mark or the figure; Drive needs no scrolling.
+- What the app shows comes from the contract; a value worked out from signals is marked "derived" there. A new signal enters the contract only once Revive confirms the car gives it.
+- Photographs are never cropped through the bodywork and no text stands on the bodywork.
 - Reasons and measured criteria for each choice: `../METODO.md`.

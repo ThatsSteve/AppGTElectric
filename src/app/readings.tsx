@@ -12,6 +12,7 @@ import { tick } from '../ui/haptics';
 import { Button, DataRow, Group, T } from '../ui/kit';
 import { ModalHead } from '../ui/parts';
 import { usePrefs } from '../ui/prefs';
+import { Carbon } from '../ui/dash';
 import { font, size, space } from '../ui/theme';
 import { useVehicle } from '../vehicle/VehicleProvider';
 
@@ -39,6 +40,7 @@ export default function Readings() {
   const close = () => { tick(); router.canGoBack() ? router.back() : router.replace('/'); };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Carbon />
       <ModalHead title="Live readings" />
       <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.margin, paddingTop: space.s2, paddingBottom: space.s5, gap: space.s5 }}>
         <View style={{ flexDirection: 'row' }}>
