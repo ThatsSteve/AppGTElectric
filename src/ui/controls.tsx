@@ -277,7 +277,7 @@ export function BatteryBar({ soc, charging, height: H = 44 }: { soc: number; cha
     const loop = Animated.loop(Animated.timing(run, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }));
     loop.start(); return () => loop.stop();
   }, [charging, reduceMotion]);
-  const low = soc <= RESERVE && !charging, thin = 2, thick = 10, gap = 3;
+  const low = soc <= RESERVE && !charging, thin = 2, thick = 10;
   const fw = (w * Math.max(0, Math.min(100, soc))) / 100, rw = (w * RESERVE) / 100;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s3, height: H }} accessible accessibilityRole="progressbar"
@@ -288,12 +288,13 @@ export function BatteryBar({ soc, charging, height: H = 44 }: { soc: number; cha
           <>
             {/* the whole line, fine; the reserve at its start in red */}
             <View style={{ position: 'absolute', left: 0, right: 0, height: thin, backgroundColor: c.fg3, opacity: 0.7 }} />
-            <View style={{ position: 'absolute', left: 0, width: rw - gap, height: thin, backgroundColor: HOT }} />
+            <View style={{ position: 'absolute', left: 0, width: rw, height: thin, backgroundColor: HOT }} />
             {/* the charge left: flat pieces on the line, the reserve red, the rest white */}
             <Animated.View style={{ position: 'absolute', left: 0, width: w, height: thick, overflow: 'hidden',
               transform: [{ translateX: grow.interpolate({ inputRange: [0, 1], outputRange: [-fw, 0] }) }] }}>
-              <View style={{ position: 'absolute', left: 0, width: Math.min(fw, rw - gap), height: thick, borderRadius: 1.5, backgroundColor: HOT }} />
-              {fw > rw ? <View style={{ position: 'absolute', left: rw, width: fw - rw, height: thick, borderRadius: 1.5, backgroundColor: c.fg }} /> : null}
+              {/* one piece (round 19, owner: no gap between the reserve and the rest): the red reserve runs straight into the white */}
+              <View style={{ position: 'absolute', left: 0, width: Math.min(fw, rw), height: thick, borderTopLeftRadius: 1.5, borderBottomLeftRadius: 1.5, borderTopRightRadius: fw > rw ? 0 : 1.5, borderBottomRightRadius: fw > rw ? 0 : 1.5, backgroundColor: HOT }} />
+              {fw > rw ? <View style={{ position: 'absolute', left: rw, width: fw - rw, height: thick, borderTopRightRadius: 1.5, borderBottomRightRadius: 1.5, backgroundColor: c.fg }} /> : null}
               {charging && !reduceMotion ? (
                 <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: 36, height: thick, backgroundColor: c.bg, opacity: 0.45 },
                   WEB ? cssLoop({ '0%': { transform: [{ translateX: -36 }] }, '100%': { transform: [{ translateX: Math.max(36, fw) }] } }, 2400, 0, 'ease-in-out', 'transform')

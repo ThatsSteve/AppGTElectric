@@ -430,3 +430,21 @@ Fatto (principio A78; A40, A53, A63 e A64 aggiornati):
 Misurato dopo: Drive fermo 16 scritture al secondo (da circa 8 400); Climate e My car 0; Battery 39, solo le etichette dei dati. Sweep d'accensione misurato sull'ago: fondo scala a 440 ms, lettura a 1040 ms. `tsc` senza errori; `tools/overlap.js` a zero in Drive e Climate sui sei formati con Modern, e con Dashboard a 360 × 640 e 390 × 844; Drive senza scorrimento; tema chiaro visto in Drive; nessun errore nuovo in console.
 
 Aperto: misure solo nell'anteprima web su computer; fluidità da vedere su iPhone e Android con una build di rilascio. Lucchetto e spina in ricarica hanno ancora i loro cicli in `Animated` anche sul web (girano solo durante la ricarica o un errore).
+
+## 14 dicembre 2026, diciannovesima tornata, rifinitura di quadranti, Climate e My car
+
+Il titolare: etichette della barra in basso un po' più grandi; nessuno stacco tra la riserva rossa e la carica; righe dei quadranti non omogenee, stesso numero per km/h e ampere; in Climate righe irregolari e potenza dell'A/C schiacciata in mezzo; in My car via numero di telaio e vernice (solo nelle impostazioni), saluto e nome più grandi e uniti alla foto, via la maschera attorno alla foto; in The making of solo il numero di fotografie.
+
+Misurato prima (390 × 844): righe dei quadranti a passo non intero (3,13 px a km/h e ampere, calcolato dalla formula precedente), con un numero di righe che cambiava con la grandezza del quadrante, e quindi antialiasing diverso riga per riga; etichette delle schede a 11 px; 3 px tra riserva e carica; potenza dell'A/C con titolo, valore a 36 px e potenza a 15 px.
+
+Fatto (principio A79):
+- `gauges.tsx`: 14 righe su ogni quadrante (`LINES`), a passo intero, ciascuna sul mezzo pixel, contate dal bordo esterno; il mozzo tiene il resto.
+- `theme.ts` e `kit/tokens.json`: `type.tab` da 11 a 12 px.
+- `controls.tsx`: barra della batteria in un pezzo, la riserva rossa entra nel bianco.
+- `kit.tsx` e `climate.tsx`: `Stepper` senza titolo, valore a `type.fig` (44 px) e potenza a `type.t3` (20 px).
+- `car.tsx`: tolte le quattro sfumature sulla foto, saluto in corsivo a 22 px nel colore del nome, nome fino a 0,21 della larghezza, foto a 8 px sotto il nome; tolta la riga "No. 016, in Lagoon Teal" (resta in Settings); The making of mostra "9 photographs".
+- Versione precedente in `totem-app/_archivio/src-v19/`.
+
+Misurato dopo: 14 righe su tutti i quadranti, passo 3 px a 390 e 430 px, 2 px a 360 px e in Dashboard, 4 px a 768 px, 3 px a 1280 px in Climate; tasti di Drive sopra la batteria a 360 × 640, 390 × 844, 430 × 932 e 768 × 1024; etichette dentro le schede; `tsc` senza errori; nessun errore in console.
+
+Aperto: il bordo superiore della foto di My car ora è netto: da guardare con il titolare su tutte e quattro le auto.

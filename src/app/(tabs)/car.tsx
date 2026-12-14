@@ -7,7 +7,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSkin } from '../../ui/actions';
 import { Development } from '../../ui/Development';
 import { mainPhotos } from '../../ui/build';
@@ -19,7 +18,7 @@ import { usePrefs } from '../../ui/prefs';
 import { useLook } from '../../ui/dash';
 import { Screen } from '../../ui/Screen';
 import { Enter } from '../../ui/parts';
-import { arrive, font, motion, radius, size, space } from '../../ui/theme';
+import { arrive, font, motion, radius, size, space, type } from '../../ui/theme';
 import { liveWhileInView, useVehicle } from '../../vehicle/VehicleProvider';
 
 export default liveWhileInView(function MyCar() {
@@ -37,8 +36,8 @@ export default liveWhileInView(function MyCar() {
       <Opening width={col + 2 * space.margin} greeting={greeting(s)} name={s.car.name} />
 
       <View style={{ alignItems: 'center', marginTop: space.s3, marginBottom: space.s5 }}>
+        {/* the chassis and the paint live in Settings (owner, round 19) */}
         <T v="title" accessibilityRole="header" style={{ textAlign: 'center' }}>GT Electric</T>
-        <T v="lead" style={{ textAlign: 'center', marginTop: 2 }}>{`${s.car.chassis}, in ${s.car.paint}`}</T>
       </View>
 
       <Group>
@@ -61,7 +60,7 @@ export default liveWhileInView(function MyCar() {
 
       {/* apart from the data: how this car was made */}
       <Section title={`The making of ${s.car.name}`}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`The making of ${s.car.name}: ${album.length} photographs, what was chosen for it and what was made for it alone`}
+        <Pressable accessibilityRole="button" accessibilityLabel={`The making of ${s.car.name}: ${album.length} photographs`}
           onPress={() => { tick(); router.push('/build'); }} style={({ pressed }) => ({ borderRadius: radius.group, overflow: 'hidden', backgroundColor: c.group, opacity: pressed ? 0.8 : 1, ...look.plate() })}>
           <View style={{ flexDirection: 'row', gap: 2 }}>
             {[album[0], album[5] ?? album[1], album[7] ?? album[2]].filter(Boolean).map((p, i) => (
@@ -69,7 +68,7 @@ export default liveWhileInView(function MyCar() {
             ))}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s3, paddingHorizontal: space.margin, paddingVertical: space.s4 }}>
-            <T v="lead" style={{ flex: 1 }}>{`${album.length} photographs, what was chosen for it and what was made for it alone`}</T>
+            <T v="lead" style={{ flex: 1 }}>{`${album.length} photographs`}</T>
             <Chevron />
           </View>
         </Pressable>
@@ -91,20 +90,20 @@ function Fig({ text, unit }: { text: string; unit?: string }) {
 }
 
 /** The opening: the greeting, the name of the car in the italic of the cars' names, in one plain colour (white on
-   the dark ground; owner, round 16) and a sixth of the width at most, then the photograph of the car, whole, edge
-   to edge, its top and foot dissolving into the ground. The name stands over the photograph, never on it: no
+   the dark ground; owner, round 16), as large as a fifth of the width, then the photograph of the car, whole, edge
+   to edge, its edges clean (owner, round 19: no mask round the photograph; greeting and name larger and one block
+   with the photograph, which starts right under the name). The name stands over the photograph, never on it: no
    writing on the bodywork (brand rule), whatever the photograph. Touched, the photograph opens the main
    photographs. It settles once on arrival and dissolves into the next car when the car changes. */
 function Opening({ width: P, greeting: hi, name }: { width: number; greeting: string; name: string }) {
   const skin = useSkin();
   const { c, reduceMotion } = usePrefs();
-  const { width: W } = useWindowDimensions();
   const [at, setAt] = useState<number | null>(null);
-  /* the name: a sixth of the width at most, and never wider than the screen (the italic sets about 0.5 em a letter) */
-  const fs = Math.round(Math.min(P * 0.17, (P * 0.84) / (name.length * 0.5))), nameH = Math.round(fs * 1.16);
-  const GREET = 34, TOP = GREET + nameH + space.s1;
+  /* the name: a fifth of the width at most, and never wider than the screen (the italic sets about 0.5 em a letter);
+     the greeting in the same italic at t2, in the colour of the name */
+  const fs = Math.round(Math.min(P * 0.21, (P * 0.84) / (name.length * 0.5))), nameH = Math.round(fs * 1.12);
+  const GREET = Math.round(type.t2 * 1.5), TOP = GREET + nameH + space.s2;
   const ph = Math.round(P * skin.openR), h = TOP + ph;
-  const wide = W > P + 1;
   const photo = skin.open;
   const open = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   const [prev, setPrev] = useState<any>(null);
@@ -126,29 +125,17 @@ function Opening({ width: P, greeting: hi, name }: { width: number; greeting: st
   );
   const { state: s } = useVehicle();
   const album = mainPhotos(s.car.id), photos = album.length ? album : skin.gallery;
-  const side = Math.round(P * 0.12), n = photos.length;
+  const n = photos.length;
   return (
     <View style={{ width: P, height: h, marginHorizontal: -space.margin }}>
-      <T v="lead" lines={1} style={{ textAlign: 'center', height: GREET, lineHeight: GREET }}>{hi}</T>
+      <T v="lead" tone="fg" lines={1} style={{ textAlign: 'center', fontSize: type.t2, height: GREET, lineHeight: GREET }}>{hi}</T>
       <Pressable accessibilityRole="imagebutton" accessibilityLabel={skin.openAlt} accessibilityHint="Opens the photographs of the car" onPress={() => { tick(); setAt(0); }}
-        style={{ position: 'absolute', top: TOP, left: 0, width: P, height: ph }}>
+        style={{ position: 'absolute', top: TOP, left: 0, width: P, height: ph, overflow: 'hidden' }}>
         <Animated.View style={{ width: P, height: ph, opacity: open, transform: [{ scale: open.interpolate({ inputRange: [0, 1], outputRange: [1.04, 1] }) }] }}>
           {prev ? img(prev, 1) : null}
           {img(photo, swap)}
         </Animated.View>
       </Pressable>
-      <Svg width={P} height={ph + 2} style={{ position: 'absolute', top: TOP - 1, left: 0 }} pointerEvents="none">
-        <Defs>
-          <LinearGradient id="openT" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.bg} stopOpacity={1} /><Stop offset="1" stopColor={c.bg} stopOpacity={0} /></LinearGradient>
-          <LinearGradient id="openB" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.bg} stopOpacity={0} /><Stop offset="1" stopColor={c.bg} stopOpacity={1} /></LinearGradient>
-          <LinearGradient id="openL" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={c.bg} stopOpacity={1} /><Stop offset="1" stopColor={c.bg} stopOpacity={0} /></LinearGradient>
-          <LinearGradient id="openR" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={c.bg} stopOpacity={0} /><Stop offset="1" stopColor={c.bg} stopOpacity={1} /></LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width={P} height={ph * 0.12} fill="url(#openT)" />
-        <Rect x={0} y={ph - ph * 0.14} width={P} height={ph * 0.14 + 2} fill="url(#openB)" />
-        {wide ? <Rect x={0} y={0} width={side} height={ph + 2} fill="url(#openL)" /> : null}
-        {wide ? <Rect x={P - side} y={0} width={side} height={ph + 2} fill="url(#openR)" /> : null}
-      </Svg>
       {/* the name, over the photograph: one plain colour */}
       <Enter style={{ position: 'absolute', top: GREET, left: 0, width: P }}>
         <View pointerEvents="none" style={{ alignItems: 'center' }}>

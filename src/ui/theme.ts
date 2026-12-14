@@ -11,7 +11,7 @@ export const radius = { tabBar: 28, lens: 24, group: 24, inner: 12, capsule: 999
 export const size = { row: 56, button: 52, key: 46, hit: 44, tabBar: 56, dock: 56, topBar: 52, toggleH: 68, lever: 96, control: 112, dot: 8, wordmark: 140, wordmarkBar: 104, gteLogo: 132, maxContent: 600 } as const;
 
 /** Type scale in points at the standard text size (Apple's scale from 11 to 28, plus two figure sizes). */
-export const type = { tab: 11, caption: 12, foot: 13, sub: 15, body: 17, lead: 18, t3: 20, t2: 22, t1: 28, title: 32, fig: 44 } as const;
+export const type = { tab: 12, caption: 12, foot: 13, sub: 15, body: 17, lead: 18, t3: 20, t2: 22, t1: 28, title: 32, fig: 44 } as const;
 export const hero = (width: number) => Math.round(Math.min(104, Math.max(68, width * 0.24)));
 
 /** Static cuts of Fraunces, one per voice (React Native does not read variable axes). */

@@ -215,7 +215,8 @@ export function Stepper({ value, unit, onStep, canDown, canUp, label, under, tit
     stop();
     timer.current = setInterval(() => { const l = live.current; if (d < 0 ? l.canDown : l.canUp) { tick(); l.onStep(d); } else stop(); }, 110);
   };
-  const K = big ? 60 : size.button, fs = big ? 52 : 36;
+  /* without a title the value and the line under it carry the control alone, so both are larger (round 19) */
+  const K = big ? 60 : size.button, fs = big ? 52 : title ? 36 : type.fig;
   const key = (d: -1 | 1, ok: boolean) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Lower' : 'Raise'} ${label}`} accessibilityHint="Hold to keep changing" disabled={!ok || disabled}
       onPress={() => { tick(); onStep(d); }} onLongPress={() => hold(d)} delayLongPress={300} onPressOut={stop}
@@ -232,7 +233,7 @@ export function Stepper({ value, unit, onStep, canDown, canUp, label, under, tit
           <Odo value={value} size={fs} />
           {unit ? <T v="unit" style={{ marginLeft: 4, fontFamily: font.din, fontSize: big ? 22 : 17 }}>{unit}</T> : null}
         </View>
-        {under ? <T v="sub" style={{ fontFamily: font.din }}>{under}</T> : null}
+        {under ? <T v="sub" style={title ? { fontFamily: font.din } : { fontFamily: font.din, fontSize: type.t3, lineHeight: Math.round(type.t3 * 1.3), marginTop: space.s1 }}>{under}</T> : null}
       </View>
       {key(1, canUp)}
     </View>

@@ -37,6 +37,8 @@ export const HALF = 90; // degrees each side of straight up; 0 is straight up, a
 const START = -HALF, SWEEP = 2 * HALF;
 /* The face, as fractions of the diameter, from the centre out: the hub where the figure stands, the disc of fine
    lines, the marks right outside it, the numerals outside the marks. tools/overlap.js uses the same numbers. */
+/** Lines of the disc, the same on every dial (round 19). */
+const LINES = 14;
 export const HUB = 0.222, LINE_OUT = 0.358, TICK_IN = 0.369, MAJOR = 0.036, MINOR = 0.019, NUM_IN = 0.416;
 const numFs = (D: number) => Math.max(11, Math.round(D * 0.054));
 /** Height of a dial of diameter D: half the circle, then the line under it, where the two end numerals and the unit stand. */
@@ -160,9 +162,14 @@ export function Dial({ size: D, scale, zero = START, hi = zero, lo = zero, hiCol
   }, [wake]);
   const fs = numFs(D), lh = Math.round(fs * 1.3);
   const big = Math.round(D * fig), figLH = Math.round(big * 1.04), ufs = Math.max(13, Math.round(D * 0.055)), unitLH = Math.round(ufs * 1.3);
-  /* the disc: as many lines as fit between the hub and the marks, about 3 px apart */
-  const rIn = D * HUB + 1, rOut = D * LINE_OUT, n = Math.max(7, Math.min(22, Math.round((rOut - rIn) / Math.max(2.8, D * 0.0088))));
-  const step = (rOut - rIn) / n, lines = Array.from({ length: n }, (_, i) => rIn + step * (i + 0.5));
+  /* the disc (round 19; owner: the lines were not evenly spaced, and the two dials of Drive should have as many):
+     LINES lines on every dial, a whole number of pixels apart, each on the half pixel so that a line of 1 px lies
+     on one row of pixels where it runs level or upright. They are counted from the outer edge, next to the marks;
+     the hub keeps what is left, a little more than HUB */
+  const step = Math.max(2, Math.floor((D * LINE_OUT - D * HUB - 1) / LINES)), n = LINES;
+  const top = Math.floor(R + D * LINE_OUT - step / 2) + 0.5 - R;
+  const lines = Array.from({ length: n }, (_, i) => top - step * (n - 1 - i));
+  const rIn = lines[0] - step / 2, rOut = top + step / 2;
   const thick = Math.max(1.5, D * 0.0058), rm = (rIn + rOut) / 2, bw = rOut - rIn + 2;
   const tick = (len: number) => [D * TICK_IN, D * (TICK_IN + len)];
   /* the red blocks stand between the marks, a little apart from each */

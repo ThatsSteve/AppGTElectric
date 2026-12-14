@@ -95,7 +95,7 @@ export default liveWhileInView(function Climate() {
               </View>
               <AcKnob on={k.ac} onChange={setAc} />
             </View>
-            <Stepper title="A/C power" label="A/C power" disabled={!k.ac} value={deg1(k.ac && k.airC !== null ? k.airC : airSet, prefs)} under={`${k.acPowerPct}% power`}
+            <Stepper label="A/C power" disabled={!k.ac} value={deg1(k.ac && k.airC !== null ? k.airC : airSet, prefs)} under={`${k.acPowerPct}% power`}
               canDown={k.acPowerPct > AC_STEP} canUp={k.acPowerPct < 100} onStep={d => client.setAcPower(k.acPowerPct + d * AC_STEP)} />
           </View>
         </Group>

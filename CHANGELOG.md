@@ -1,6 +1,14 @@
 # Changes
 
-What changed in the app since the Expo project sent on 7 December 2026, newest first. The full record, with the reason and the measured criterion of every choice, is in Italian in `docs/DIARIO.md` (the diary) and `docs/METODO.md` (the method; principles A1 to A78).
+What changed in the app since the Expo project sent on 7 December 2026, newest first. The full record, with the reason and the measured criterion of every choice, is in Italian in `docs/DIARIO.md` (the diary) and `docs/METODO.md` (the method; principles A1 to A79).
+
+## Round 19, 14 December 2026: finish
+
+- **Dials:** every dial has 14 lines, a whole number of pixels apart (3 px on a 390 px phone), counted from the outer edge; speed, current and climate now match (`LINES` in `src/ui/gauges.tsx`).
+- **Tab bar:** labels from 11 to 12 px (`type.tab`).
+- **Battery bar:** the red reserve runs straight into the white charge, with no gap.
+- **A/C power:** the stepper has no title; the temperature is the value and the power under it is larger (`Stepper` without `title` in `src/ui/kit.tsx`).
+- **My car:** larger greeting and name, the photograph without the fades round it, chassis and paint only in Settings; The making of shows only the number of photographs.
 
 ## Round 18, 9 December 2026: motion
 
