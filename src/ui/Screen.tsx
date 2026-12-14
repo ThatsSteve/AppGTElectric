@@ -5,12 +5,11 @@ import { BlurView } from 'expo-blur';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { router, useIsFocused } from 'expo-router';
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NATIVE, tick } from './haptics';
 import { T } from './kit';
 import { usePrefs } from './prefs';
-import { Carbon } from './dash';
 import { arrive, motion, size, space } from './theme';
 
 type Props = {
@@ -45,7 +44,6 @@ export function Screen({ title, lead, children, scrollRef, head, tight, dock, do
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Carbon />
       {backdrop}
       <Animated.ScrollView ref={scrollRef as any} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: NATIVE })}

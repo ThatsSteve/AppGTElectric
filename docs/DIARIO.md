@@ -448,3 +448,15 @@ Fatto (principio A79):
 Misurato dopo: 14 righe su tutti i quadranti, passo 3 px a 390 e 430 px, 2 px a 360 px e in Dashboard, 4 px a 768 px, 3 px a 1280 px in Climate; tasti di Drive sopra la batteria a 360 × 640, 390 × 844, 430 × 932 e 768 × 1024; etichette dentro le schede; `tsc` senza errori; nessun errore in console.
 
 Aperto: il bordo superiore della foto di My car ora è netto: da guardare con il titolare su tutte e quattro le auto.
+
+## 14 dicembre 2026, ventesima tornata, una sola grafica e pacchetto finale
+
+Il titolare: la versione con la prova degli elementi metallici non serve più, non si prende quella strada; sistemare la repo per l'invio con gli ultimi ritocchi.
+
+Fatto (principio A80):
+- Tolta la grafica Dashboard: `src/ui/dash.tsx` spostato in `totem-app/_archivio/dash.tsx`; tolti `useLook`, `Carbon`, `Screws`, `Binnacle`, `Engraving`, `ON_METAL` da tutte le schermate e dai controlli, la preferenza `look` e la voce Interface di Development.
+- Tolti gli import inutilizzati e il componente `Tint` (mai usato): `tsc --noEmit --noUnusedLocals` ora è pulito.
+- README (app e progetto), CONTROLS, CHANGELOG (Round 20) e `RISPOSTA-a-Dinar-3.md` aggiornati: niente più seconda grafica, archivio con la data del 14 dicembre, i ritocchi della diciannovesima tornata nel messaggio.
+- Versione precedente in `totem-app/_archivio/src-v20/`.
+
+Verificato: Drive, Battery, Drive modes e My car a 390 × 844 uguali a prima con Modern; nessun errore in console; archivio estratto in una cartella vuota con `npm ci`, `tsc` ed export web riusciti.

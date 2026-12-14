@@ -2,17 +2,14 @@
    about the app. What serves the development (choice of the car, simulated car) is at the foot of My car. */
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Easing, Animated, Pressable, ScrollView, View } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { NATIVE, tick } from '../ui/haptics';
 import { DataRow, Group, Row, Section, Segmented, SwitchRow, T } from '../ui/kit';
 import { Enter } from '../ui/parts';
-import { OnPhoto, Prefs, usePrefs } from '../ui/prefs';
-import { Carbon } from '../ui/dash';
-import { skinOf } from '../ui/skin';
+import { Prefs, usePrefs } from '../ui/prefs';
 import { arrive, font, motion, radius, size, space, textSizes } from '../ui/theme';
-import { CARS, CarId, Use } from '../vehicle/simulated';
 import { modeName } from '../ui/format';
 import { useVehicle } from '../vehicle/VehicleProvider';
 
@@ -25,7 +22,6 @@ export default function Settings() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Carbon />
       {/* The close button sits where the settings button was pressed: top right. */}
       <View style={{ paddingTop: Math.max(insets.top, space.s3), height: Math.max(insets.top, space.s3) + size.topBar, justifyContent: 'center', alignItems: 'center' }}>
         <T v="body" accessibilityRole="header">Settings</T>

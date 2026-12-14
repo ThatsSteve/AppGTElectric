@@ -72,21 +72,10 @@ Readings: `car.name`, `car.owner`, `car.chassis`, `car.paint`, and one line each
 Kept on the phone only (`src/ui/prefs.tsx`, AsyncStorage key `totem-prefs-1`): theme, text size, kilometres or miles, Celsius or Fahrenheit, reduced motion, which notifications. Nothing is sent to the car. The two notifications (charging complete, charging stopped) are a preference only: no notification is scheduled yet.
 
 ## Development panel (`src/ui/Development.tsx`, foot of My car)
-Test only, to be removed with the simulated client: Interface (the two graphics, below), car on show, state of the car, gear, drive mode, charger, charger lock, speed of time.
-
-## The two graphics
-
-| | Modern | Dashboard |
-|---|---|---|
-| Status | **In use**: the default (`prefs.look === 'modern'`) | Alternative under evaluation by the owner (round 17) |
-| What it is | Black ground, plain cards, glass tab bar | The same screens made as a piece of the dashboard: plates with a bevelled metal edge, hex screws, instruments in a metal binnacle, metal keys, carbon ground, the car's number engraved on the plate of the Drive controls |
-| Code | Everything outside `src/ui/dash.tsx` | `src/ui/dash.tsx` and its use sites (`useLook`, `Carbon`, `Screws`, `Binnacle`, `Engraving`) |
-| Chosen in | My car, Development, Interface | the same |
-
-Both wear the same screens, controls, positions and calls: the graphic is appearance only, and nothing in `dash.tsx` reads or commands the car. When the owner chooses one, the other is removed: to drop Dashboard delete `dash.tsx`, its use sites and the `look` preference; to make it the only one, set the default in `prefs.tsx` and remove the switch.
+Test only, to be removed with the simulated client: car on show, state of the car, gear, drive mode, charger, charger lock, speed of time.
 
 ## Appearance only (no signal, no command behind it)
-The light behind Drive and its sparks; the binnacles, screws, carbon and engraving of the Dashboard graphic; the opening movement of each screen; the metal colour of the controls (`trim` in `src/ui/skin.ts`, one per car, read from the photographs); the photographs and "The making of". None of these needs anything from the gateway except `car.id` to pick the car's skin.
+The light behind Drive and its sparks; the opening movement of each screen; the metal colour of the controls (`trim` in `src/ui/skin.ts`, one per car, read from the photographs); the photographs and "The making of". None of these needs anything from the gateway except `car.id` to pick the car's skin.
 
 ## Assumptions the gateway team should confirm
 Listed with their status in `../METODO.md` ("Ipotesi", in Italian): the 800 A cap of Advanced Efficiency, the limits being writable from the app for all three modes, the red end of the current scale from 1000 A, the derived air temperature of the A/C.

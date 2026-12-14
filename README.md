@@ -27,7 +27,7 @@ Inside Totem's working repository this folder is `app/totem-app`; `python -I too
 
 ## Read first
 - **`CHANGELOG.md`**: what changed since the Expo project of 7 December 2026, newest first.
-- **`CONTROLS.md`: what every control shows and does, which touches are commands to the car (four methods), which are readings, which are test only; the two graphics and which is in use.
+- **`CONTROLS.md`: what every control shows and does, which touches are commands to the car (four methods), which are readings, which are test only.
 - `docs/METODO.md` (Italian): the aim of the app, the reason and the measured criterion of each choice (principles A1 to A78), the assumptions still to confirm. In Totem's repository: `../METODO.md`.
 - `docs/DIARIO.md` (Italian): what changed at each round and why. In Totem's repository: `../DIARIO.md`.
 
@@ -44,8 +44,7 @@ Inside Totem's working repository this folder is `app/totem-app`; `python -I too
 | `src/ui/glyphs.tsx` | Drawn signs: charger lock, charging socket, lamps, thermometer, cells |
 | `src/ui/parts.tsx` | The light behind Drive, the head of the pages, the confirmation sheet, the entry movement |
 | `src/ui/kit.tsx` | Text voices, groups and rows, buttons, segmented control, stepper, the rolling counter |
-| `src/ui/dash.tsx` | **The second graphic, "Dashboard"** (appearance only, off by default): see `CONTROLS.md`, "The two graphics" |
-| `src/ui/prefs.tsx` | Preferences kept on the phone, including `look` (which graphic) |
+| `src/ui/prefs.tsx` | Preferences kept on the phone (theme, text size, units, reduced motion, notifications) |
 | `src/ui/theme.ts` | Tokens: space, radii, type scale, the font cuts, light and dark palettes, and the durations of motion (`motion`, `arrive`). Mirrors `docs/tokens.json` (in Totem's repository `../kit/tokens.json`) |
 | `src/ui/loop.ts` | Endless ambient movements (breaths, sparks): `Animated` with the native driver on the phone, CSS animations on the web |
 | `src/ui/skin.ts`, `build.ts` | Per car: photographs, the metal of the controls (`trim`), the build sheet |
@@ -55,7 +54,7 @@ Inside Totem's working repository this folder is `app/totem-app`; `python -I too
 | `assets/img/` | Photographs of the cars; `cad/` holds renders of the real parts, kept as reference for the drawn controls and not shown in the app |
 | `tools/` | `overlap.js`: the test of the dials (run in the page on six phone formats); `pack.py`: the zip for the developers; `publish.py`: mirrors this folder to the public repository; `files.py`: the list of files both send; the others built the pictures |
 | `docs/` | In the package and in the public mirror only: `METODO.md`, `DIARIO.md` (Italian), `tokens.json` |
-| `_archivio/` | In Totem's repository only, not in the package: the sources before each round (`src-v15` to `src-v18`). Nothing is deleted there: superseded files go here |
+| `_archivio/` | In Totem's repository only, not in the package: the sources before each round (`src-v15` to `src-v20`) and the trial graphic "Dashboard" (`dash.tsx`), dropped in round 20. Nothing is deleted there: superseded files go here |
 
 ## Rules for the build
 - Fraunces for text; D-DIN only for the instruments (figures, the letters of the selectors, the two keys of Drive, the heater's segments). Monochrome frame in a light and a dark theme; red and blue only in the instruments, with a meaning (power and heat, regeneration and cold).

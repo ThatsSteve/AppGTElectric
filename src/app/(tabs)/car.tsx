@@ -5,7 +5,7 @@
    each opening its section; its specification. Then, apart from the data, the making of the car: a section of
    its own with three photographs, opening its page. The development panel closes the page. */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSkin } from '../../ui/actions';
 import { Development } from '../../ui/Development';
@@ -15,7 +15,6 @@ import { Viewer } from '../../ui/Gallery';
 import { NATIVE, tick } from '../../ui/haptics';
 import { Chevron, DataRow, Group, Row, Section, T } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
-import { useLook } from '../../ui/dash';
 import { Screen } from '../../ui/Screen';
 import { Enter } from '../../ui/parts';
 import { arrive, font, motion, radius, size, space, type } from '../../ui/theme';
@@ -26,7 +25,6 @@ export default liveWhileInView(function MyCar() {
   const { prefs, c } = usePrefs();
   const { width } = useWindowDimensions();
   const album = mainPhotos(s.car.id);
-  const look = useLook();
   const col = Math.min(width, size.maxContent + 2 * space.margin) - 2 * space.margin;
   const ch = s.charger, charging = ch.status === 'charging';
   const go = (to: '/' | '/charging' | '/climate') => () => { tick(); router.navigate(to); };
@@ -61,7 +59,7 @@ export default liveWhileInView(function MyCar() {
       {/* apart from the data: how this car was made */}
       <Section title={`The making of ${s.car.name}`}>
         <Pressable accessibilityRole="button" accessibilityLabel={`The making of ${s.car.name}: ${album.length} photographs`}
-          onPress={() => { tick(); router.push('/build'); }} style={({ pressed }) => ({ borderRadius: radius.group, overflow: 'hidden', backgroundColor: c.group, opacity: pressed ? 0.8 : 1, ...look.plate() })}>
+          onPress={() => { tick(); router.push('/build'); }} style={({ pressed }) => ({ borderRadius: radius.group, overflow: 'hidden', backgroundColor: c.group, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ flexDirection: 'row', gap: 2 }}>
             {[album[0], album[5] ?? album[1], album[7] ?? album[2]].filter(Boolean).map((p, i) => (
               <Image key={i} source={p.src} resizeMode="cover" accessibilityIgnoresInvertColors style={{ flex: 1, height: Math.round(col * 0.4), backgroundColor: c.fill2 }} />

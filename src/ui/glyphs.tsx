@@ -7,7 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { ARRIVE, MOVE } from './controls';
+import { ARRIVE } from './controls';
 import { motion } from './theme';
 import { useBreath, WEB } from './loop';
 import { HOT } from './gauges';

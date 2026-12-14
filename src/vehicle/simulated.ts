@@ -3,7 +3,7 @@
    Documented values: brand/06-product-lineup-and-heritage.md (81 kWh, 12 modules, 590 hp, AC Type 2 up to 6.6 kW,
    DC CCS up to 90 kW, up to 400 V). Values marked "assumed" are listed with their reasons in app/METODO.md and are
    replaced by the real signals once the gateway is connected. */
-import { AC_COLD_C, AC_WARM_C, ChargeSource, DriveMode, Gear, Heat, Limits, POWER_CAP_A, POWER_MAX_A, POWER_MIN_A, PlugState, REGEN_MAX_A, VehicleClient, VehicleState } from './types';
+import { AC_COLD_C, AC_WARM_C, ChargeSource, DriveMode, Gear, Heat, Limits, POWER_CAP_A, POWER_MIN_A, PlugState, REGEN_MAX_A, VehicleClient, VehicleState } from './types';
 
 /* The four GT Electric the app is for (owner, 9 December 2026). The owner's name is a placeholder until Totem's
    records are linked. Chassis numbers of Gaia (13) and Armonia (01) read from the owner's notes: to confirm. */

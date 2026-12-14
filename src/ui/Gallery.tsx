@@ -2,7 +2,7 @@
    touched, a photograph opens full screen on black, where the others follow by swiping or with
    Previous and Next. The X sits top right, as everywhere in the app. */
 import { useEffect, useRef, useState } from 'react';
-import { Easing, Animated, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { NATIVE, tick } from './haptics';

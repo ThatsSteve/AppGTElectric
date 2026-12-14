@@ -39,32 +39,6 @@ export function Figure({ value, unit, side, sideLabel, aside, countUp }: { value
   );
 }
 
-/** A tint of the stage for the drive mode (owner, 9 December 2026): a warm red light from below in Dynamic, a cool
-   blue one in Advanced Efficiency, none in Normal. The two lights cross-fade, slowly. */
-function Tint({ color, on }: { color: string; on: boolean }) {
-  const { reduceMotion } = usePrefs();
-  const a = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduceMotion) { a.setValue(on ? 1 : 0); return; }
-    Animated.timing(a, { toValue: on ? 1 : 0, duration: motion.show, easing: arrive, useNativeDriver: NATIVE }).start();
-  }, [on, reduceMotion]);
-  const id = `tint${color.slice(1)}`;
-  return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: a }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="100%" r="95%">
-            <Stop offset="0" stopColor={color} stopOpacity={0.42} />
-            <Stop offset="0.6" stopColor={color} stopOpacity={0.12} />
-            <Stop offset="1" stopColor={color} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </Animated.View>
-  );
-}
-
 /** The light behind the dashboard (owner, 9 December 2026, rounds 15 and 16). Nothing contains the instruments: the
    screen itself is the dashboard, and this is its light. It says four things, all of them data of the car:
    - the car is switched on: a red light rises from the foot of the screen as a fire taking, fills it for a moment

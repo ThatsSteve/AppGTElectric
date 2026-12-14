@@ -11,7 +11,6 @@ import { tick } from '../ui/haptics';
 import { Group, Row, Section, T } from '../ui/kit';
 import { Enter, ModalHead } from '../ui/parts';
 import { usePrefs } from '../ui/prefs';
-import { Carbon } from '../ui/dash';
 import { radius, size, space } from '../ui/theme';
 import { useVehicle } from '../vehicle/VehicleProvider';
 
@@ -27,7 +26,6 @@ export default function Making() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Carbon />
       <ModalHead title={`The making of ${s.car.name}`} />
       <ScrollView contentContainerStyle={{ padding: space.margin, paddingTop: space.s2, paddingBottom: insets.bottom + space.s9 }}>
         <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center' }}>

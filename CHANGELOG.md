@@ -1,6 +1,11 @@
 # Changes
 
-What changed in the app since the Expo project sent on 7 December 2026, newest first. The full record, with the reason and the measured criterion of every choice, is in Italian in `docs/DIARIO.md` (the diary) and `docs/METODO.md` (the method; principles A1 to A79).
+What changed in the app since the Expo project sent on 7 December 2026, newest first. The full record, with the reason and the measured criterion of every choice, is in Italian in `docs/DIARIO.md` (the diary) and `docs/METODO.md` (the method; principles A1 to A80).
+
+## Round 20, 14 December 2026: one graphic
+
+- The trial graphic "Dashboard" (metal plates, framed dials, carbon ground) is dropped: Totem keeps the Modern graphic only. `src/ui/dash.tsx`, the `look` preference and the Interface switch in Development are gone, so every screen has one layout.
+- Unused imports and one unused component removed: `tsc --noUnusedLocals` is clean.
 
 ## Round 19, 14 December 2026: finish
 
@@ -35,12 +40,12 @@ The animations felt heavy and slow to answer. They now answer at once and cost t
 
 ## 9 December 2026: wider dials, no redline, no sign on the current
 
-- **Dials:** they take the whole width of the phone, 8 px from each edge (12 px with the Dashboard frame), up to 440 px. The scale is 8 % larger, so it fills its box.
+- **Dials:** they take the whole width of the phone, 8 px from each edge (12 px with the Dashboard frame, since removed), up to 440 px. The scale is 8 % larger, so it fills its box.
 - **Redline removed:** no red end of scale on the speedometer or on the ammeter.
 - **No + or − on the current:** the colour tells drawing (red) from recovering (blue).
 - **Gear selector:** drawn at 0.86 of the room of the other controls, a little smaller. The lever is centred on its bar.
 
-## Round 17: the second graphic, "Dashboard", and this documentation
+## Round 17: the second graphic, "Dashboard" (removed in round 20), and this documentation
 
 - **Two graphics, one app:** `src/ui/dash.tsx` adds a second graphic. It has metal-edged plates with screws, framed dials, ringed keys and carbon on the ground.
   - Same screens, controls and calls as the default graphic, "Modern".
